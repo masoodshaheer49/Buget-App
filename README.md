@@ -149,7 +149,7 @@ under-budgets it.
 **Against a weekly limit, a bill can count a share every week** instead of
 landing all at once. Edit the bill and pick *A share every week*. €20 every 28
 days then counts as **€5 a week**, and a monthly bill as twelve fifty-seconds of
-itself. The week you pay it counts nothing more for it. Home says
+itself. The week you pay it counts nothing more for it. The share starts the week you switch it on, so adding a bill does not put weeks you have already lived over their limit. Home says
 *incl. €5.00 Phone*, and the bill's row on Bills says *€5.00 a wk*. A payment
 belongs to the bill if you recorded it by tapping the bill or labelled it with
 the bill's name. Only the weekly limit is spread. Money left still drops by the

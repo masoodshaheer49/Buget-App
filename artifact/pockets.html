@@ -571,6 +571,7 @@ function mkItem(patch){
                payCut:0, payCutPer:"pay",   // taken from each salary as it lands: see applyPayCuts
     /* bill */ amount:0, dueDay:null, cycleDays:null, cycleStart:null,
                spread:false,               // count a share each week against the weekly limit, not the payment
+               spreadFrom:null,            // the day spreading was switched on: weeks before it carry no share
     /* repeat */ days:[], from:null
   }, patch);
 }
@@ -703,6 +704,7 @@ function migrate(data){
     cycleDays: clamp(Math.round(num(c.cycleDays)), 0, 365) || null,
     cycleStart: /^\d{4}-\d{2}-\d{2}$/.test(c.cycleStart || "") ? c.cycleStart : null,
     spread: !!c.spread,
+    spreadFrom: /^\d{4}-\d{2}-\d{2}$/.test(c.spreadFrom || "") ? c.spreadFrom : null,
     days: Array.isArray(c.days) ? c.days.map(Number).filter(d => d >= 0 && d <= 6) : [],
     from: /^\d{4}-\d{2}-\d{2}$/.test(c.from || "") ? c.from : null,
     archived: !!c.archived,
@@ -1183,9 +1185,11 @@ function weekBudget(back){
   const limit = weekLimit();
   if (!limit) return null;
   const p = periodAt("week", back || 0);
-  /* A spread bill's share is counted from the week its cycle starts. */
+  /* A spread bill's share is counted from the week spreading was switched
+     on, or for one switched on before that was recorded, the week its cycle
+     starts. */
   const shares = spreadBills()
-    .filter(b => !isCycle(b) || p.to >= b.cycleStart)
+    .filter(b => { const from = b.spreadFrom || (isCycle(b) ? b.cycleStart : null); return !from || p.to >= from; })
     .map(b => ({ name: b.name, amount: billWeekShare(b) }));
   const spent = round2(limitSpentIn(p) + shares.reduce((a, s) => a + s.amount, 0));
   const fromGoal = goalPaidIds();
@@ -2762,6 +2766,10 @@ function doSaveItem(id, type){
   } else if (type === "bill") {
     patch.amount = parseAmount(val("#f-amount"));
     patch.spread = val("#f-spread") === "1";
+    /* The share starts the day spreading is switched on, so adding a bill
+       does not reach back and put weeks already lived over their limit. */
+    const was = id ? state.items.find(i => i.id === id) : null;
+    patch.spreadFrom = patch.spread ? (was && was.spread && was.spreadFrom) || todayISO() : null;
     if (patch.amount <= 0) return toast("Give it an amount");
     if (val("#f-shape") === "cycle") {
       patch.cycleDays = clamp(Math.round(parseAmount(val("#f-cycledays"))), 1, 365);

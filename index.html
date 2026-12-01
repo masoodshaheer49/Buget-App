@@ -585,6 +585,7 @@ function mkItem(patch){
     updatedAt: Date.now(),
     /* goal */ kind:"save", target:0, targetDate:null,
                payCut:0, payCutPer:"pay",   // taken from each salary as it lands: see applyPayCuts
+               payCutKind:"amount",         // "amount" in euro, or "percent" of each pay
     /* bill */ amount:0, dueDay:null, cycleDays:null, cycleStart:null,
                spread:false,               // count a share each week against the weekly limit, not the payment
                spreadFrom:null,            // the day spreading was switched on: weeks before it carry no share
@@ -713,8 +714,9 @@ function migrate(data){
     kind: c.kind === "debt" ? "debt" : "save",
     target: num(c.target),
     targetDate: /^\d{4}-\d{2}$/.test(c.targetDate || "") ? c.targetDate : null,
-    payCut: Math.max(0, round2(num(c.payCut))),
-    payCutPer: c.payCutPer === "month" ? "month" : "pay",
+    payCutKind: c.payCutKind === "percent" ? "percent" : "amount",
+    payCut: c.payCutKind === "percent" ? clamp(round2(num(c.payCut)), 0, 100) : Math.max(0, round2(num(c.payCut))),
+    payCutPer: c.payCutKind !== "percent" && c.payCutPer === "month" ? "month" : "pay",
     amount: num(c.amount),
     dueDay: c.dueDay == null ? null : clamp(Math.round(num(c.dueDay)), 1, 31),
     cycleDays: clamp(Math.round(num(c.cycleDays)), 0, 365) || null,
@@ -1337,10 +1339,24 @@ function goalPace(g, saved){
    The cuts are ordinary cuts, paired to the pay, so undoing the pay takes
    them with it. Their ids come from the pay and the goal, so a cut is never
    made twice for one pay. Only a pay recorded from now on is cut: switching a
-   goal on does not reach back into pay already spent. */
+   goal on does not reach back into pay already spent.
+
+   A goal can instead take a percentage of each pay, so a short week gives it
+   less and a long one more. A percentage is a share of what is left over,
+   not a promise like Mother's money, so with a weekly limit set it never
+   takes the pay below the week's living: from €280 with €35 already gone to
+   Mother, 30% (€84) would leave €161 against a €165 week, so it takes €80.
+   A pay that cannot cover the week gives it nothing. Goals are served in list
+   order, so fixed amounts placed first come out before the percentage. */
 function payCutText(g){
   if (num(g.payCut) <= 0) return "";
+  if (g.payCutKind === "percent") return round2(num(g.payCut)) + "% of every pay"
+    + (weekLimit() ? ", leaving your " + fmt(weekLimit(), { whole:true }) + " for the week" : "");
   return fmt(g.payCut) + (g.payCutPer === "month" ? " a month from pay" : " from every pay");
+}
+/** What a goal takes from pay, in a few characters: "€35", "30%". */
+function payCutShort(g){
+  return g.payCutKind === "percent" ? round2(num(g.payCut)) + "%" : fmt(g.payCut);
 }
 function payCutsFor(amount, date){
   const d = derive();
@@ -1350,7 +1366,10 @@ function payCutsFor(amount, date){
   d.goals.forEach(g => {
     if (num(g.payCut) <= 0 || room <= 0.005) return;
     let want = num(g.payCut);
-    if (g.payCutPer === "month") {
+    if (g.payCutKind === "percent") {
+      want = round2(num(amount) * clamp(num(g.payCut), 0, 100) / 100);
+      if (weekLimit()) want = Math.min(want, Math.max(0, round2(room - weekLimit())));
+    } else if (g.payCutPer === "month") {
       let already = 0;
       state.tx.forEach(t => {
         if (t.kind === "allocate" && t.itemId === g.id && num(t.amount) > 0 && monthOfISO(t.date) === mk) already += num(t.amount);
@@ -2426,12 +2445,17 @@ function sheetIncome(re){
     say = "Held in your tip jar, not your spending money — " + fmt(jarNow) + " in it."
         + (month.total > 0.005 ? " " + fmt(month.total) + " this month over " + month.days
             + " day" + (month.days === 1 ? "" : "s") + "." : "");
-  } else if (named && named.toLowerCase() === SALARY.toLowerCase() && payCutsFor(amt || 1e9, recordDate()).length) {
-    /* Say what the goals take before it is taken, not after. */
-    const cuts = payCutsFor(amt || 1e9, recordDate());
-    const taken = round2(cuts.reduce((a, c) => a + c.amount, 0));
-    say = cuts.map(c => fmt(c.amount) + " to " + c.goal.name).join(", ") + " as it lands"
-        + (amt > 0 ? " — " + fmt(round2(amt - taken)) + " is yours to spend." : ".");
+  } else if (named && named.toLowerCase() === SALARY.toLowerCase() && d.goals.some(g => num(g.payCut) > 0)) {
+    /* Say what the goals take before it is taken, not after. With no amount
+       typed yet, say what each goal is set to take. */
+    if (amt > 0) {
+      const cuts = payCutsFor(amt, recordDate());
+      const taken = round2(cuts.reduce((a, c) => a + c.amount, 0));
+      say = (cuts.length ? cuts.map(c => fmt(c.amount) + " to " + c.goal.name).join(", ") + " as it lands — " : "")
+          + fmt(round2(amt - taken)) + " is yours to spend.";
+    } else {
+      say = d.goals.filter(g => num(g.payCut) > 0).map(g => payCutShort(g) + " to " + g.name).join(", ") + " as it lands.";
+    }
   } else if (named) {
     const sofar = incomeBy(periodAt("month", 0))[named.toLowerCase()];
     say = sofar
@@ -2718,13 +2742,19 @@ function sheetEditItem(id, type){
     <div class="field"><label class="lab">By when (optional)</label>
       <input class="input" id="f-targetdate" type="month" value="${esc(v.targetDate || "")}"></div>
     <div class="field"><label class="lab">From each salary (optional)</label>
-      <input class="input" id="f-paycut" inputmode="decimal" value="${num(v.payCut) > 0 ? esc(fmt(v.payCut, { bare:true })) : ""}" placeholder="100">
-      <div class="chips" style="padding-top:10px">
+      <div class="chips" style="padding-bottom:10px">
+        <button data-cutkind="amount" aria-pressed="${v.payCutKind !== "percent"}">An amount</button>
+        <button data-cutkind="percent" aria-pressed="${v.payCutKind === "percent"}">A percentage</button>
+      </div>
+      <input type="hidden" id="f-cutkind" value="${v.payCutKind === "percent" ? "percent" : "amount"}">
+      <input class="input" id="f-paycut" inputmode="decimal" value="${num(v.payCut) > 0 ? esc(v.payCutKind === "percent" ? String(round2(num(v.payCut))) : fmt(v.payCut, { bare:true })) : ""}" placeholder="${v.payCutKind === "percent" ? "30" : "100"}">
+      <div class="chips" style="padding-top:10px" data-cut-amount ${v.payCutKind === "percent" ? "hidden" : ""}>
         <button data-per="pay" aria-pressed="${v.payCutPer !== "month"}">Every pay</button>
         <button data-per="month" aria-pressed="${v.payCutPer === "month"}">Each month</button>
       </div>
       <input type="hidden" id="f-payper" value="${v.payCutPer === "month" ? "month" : "pay"}"></div>
-    <div class="say">Cut the moment money tagged “${esc(SALARY)}” comes in. Each month takes it from that month’s first pay, or the next if the first is short.</div>`;
+    <div class="say" data-cut-amount ${v.payCutKind === "percent" ? "hidden" : ""}>Cut the moment money tagged “${esc(SALARY)}” comes in. Each month takes it from that month’s first pay, or the next if the first is short.</div>
+    <div class="say" data-cut-percent ${v.payCutKind === "percent" ? "" : "hidden"}>That share of every pay tagged “${esc(SALARY)}”, as it comes in.${weekLimit() ? " It never takes the pay below your " + esc(fmt(weekLimit(), { whole:true })) + " for the week, so a short week gives it less." : ""}</div>`;
   } else if (t === "bill") {
     body += `
     <div class="field"><label class="lab">Amount</label>
@@ -2777,8 +2807,11 @@ function doSaveItem(id, type){
     patch.kind = val("#f-kind") === "debt" ? "debt" : "save";
     patch.target = parseAmount(val("#f-target"));
     patch.targetDate = /^\d{4}-\d{2}$/.test(val("#f-targetdate")) ? val("#f-targetdate") : null;
-    patch.payCut = Math.max(0, parseAmount(val("#f-paycut")));
-    patch.payCutPer = val("#f-payper") === "month" ? "month" : "pay";
+    patch.payCutKind = val("#f-cutkind") === "percent" ? "percent" : "amount";
+    patch.payCut = patch.payCutKind === "percent"
+      ? clamp(parseAmount(val("#f-paycut")), 0, 100)
+      : Math.max(0, parseAmount(val("#f-paycut")));
+    patch.payCutPer = patch.payCutKind === "amount" && val("#f-payper") === "month" ? "month" : "pay";
   } else if (type === "bill") {
     patch.amount = parseAmount(val("#f-amount"));
     patch.spread = val("#f-spread") === "1";
@@ -3318,6 +3351,18 @@ document.addEventListener("click", e => {
   if (kind) {
     sheetEl().querySelector("#f-kind").value = kind.dataset.kind;
     sheetEl().querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b === kind));
+    return;
+  }
+  const cutKind = hit("[data-cutkind]");
+  if (cutKind) {
+    const pct = cutKind.dataset.cutkind === "percent";
+    sheetEl().querySelector("#f-cutkind").value = pct ? "percent" : "amount";
+    sheetEl().querySelectorAll("[data-cutkind]").forEach(b => b.setAttribute("aria-pressed", b === cutKind));
+    sheetEl().querySelectorAll("[data-cut-amount]").forEach(el => el.hidden = pct);
+    sheetEl().querySelectorAll("[data-cut-percent]").forEach(el => el.hidden = !pct);
+    const input = sheetEl().querySelector("#f-paycut");
+    input.placeholder = pct ? "30" : "100";
+    input.value = "";
     return;
   }
   const spreadOpt = hit("[data-spread]");

@@ -88,6 +88,15 @@ the Money in sheet says so before you confirm:
   €150.00 to Mother, €100.00 to Tuition as it lands — €80.00 is yours to spend.
 ```
 
+**Or a percentage of every pay**, so a short week gives the goal less and a
+long one more. Pick *A percentage* and type it in: Tuition at 20% takes €56
+from a €280 pay and €81 from a €405 one. A percentage is a share of what is
+left over, not a promise, so with a weekly limit set it never takes the pay
+below the week's living. From €280, with €35 already gone to Mother, 30%
+would leave €161 against a €165 week, so it takes €80. A €200 pay gives it
+nothing. Goals are served in list order, so put fixed amounts (Mother) above
+the percentage.
+
 *Each month* takes from the month's first pay, and from the next one if the
 first was short, until the month's amount is in. A cut you made to the goal by
 hand that month counts towards it. Nothing takes more than the pay itself, so

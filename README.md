@@ -189,9 +189,10 @@ shows under the headline, and they sit there until you say otherwise:
 
 Tap it for the jar's own docket — what is in it, what the month has come to, and
 every day's tip newest first, under a heading per month carrying that month's
-total. **Release** empties the lot into your balance in one tap and drops the
-jar to zero, leaving a line out in the log so the jar's own history still adds
-up:
+total. **Release into my money** moves some or all of it into your balance:
+type the amount you lodged in the bank (€360, say), or tap *All of it*, and
+pick the day. The rest stays in the jar. Each release leaves a line out in
+the log, so the jar's own history still adds up, and Undo puts it back:
 
 ```
   SEPTEMBER 2026                                €102.40

@@ -2337,7 +2337,7 @@ function amountBlock(){
     full app render behind it. */
 function refreshSheet(){
   if (!ui.sheet) return;
-  const map = { spend:sheetSpend, income:sheetIncome, cut:sheetCut, take:sheetTake, count:sheetCount, delgoal:sheetDeleteGoal, jarspend:sheetJarSpend, goalpay:sheetGoalPay };
+  const map = { spend:sheetSpend, income:sheetIncome, cut:sheetCut, take:sheetTake, count:sheetCount, delgoal:sheetDeleteGoal, jarspend:sheetJarSpend, goalpay:sheetGoalPay, release:sheetRelease };
   const fn = map[ui.sheet];
   if (!fn) return;
   /* Re-rendering under a typing finger would drop the caret and close the
@@ -2523,13 +2523,43 @@ function doIncome(){
       : "+" + fmt(amt) + (named ? " · " + named : "")
         + cuts.map(c => " · " + fmt(c.amount) + " → " + c.goal.name).join(""));
 }
+/* ---- release some of the jar into your money ----
+   Lodging €360 of the tips in the bank makes that €360 money, and only that:
+   the rest is still cash in the jar. So a release takes an amount, all of it
+   being one chip away, and the date it was lodged. It is the same entry a
+   full release always was, a cut back out of the jar, so the month's
+   statement shows it under Came in and Undo puts it back in the jar. */
+function sheetRelease(re){
+  ui.sheet = "release";
+  const d = derive();
+  const amt = padValue();
+  const over = amt > d.tips + 0.005;
+  const can = amt > 0 && !over;
+  const body = `
+    ${amountBlock()}
+    <div class="chips" style="padding:12px 0 0"><button data-sugg="${d.tips}">All of it · ${esc(fmt(d.tips))}</button></div>
+    ${dateRow()}
+    <div class="say ${over ? "warn" : ""}">${esc(over
+      ? "The jar only holds " + fmt(d.tips) + "."
+      : "Moves it into Money left, the way lodging the cash in your bank does. "
+        + fmt(round2(d.tips - amt)) + " stays in the jar.")}</div>
+    ${keypad()}
+    <button class="pill go ${can ? "" : "dead"}" data-do="release">${
+      !amt ? "Enter an amount"
+      : over ? "More than the jar holds"
+      : "Release " + esc(fmt(amt)) + " into my money"}</button>`;
+  if (re) sheetEl().querySelector(".sheet-body").innerHTML = body;
+  else openSheet("Release from the jar", body, { focus:false });
+}
 function doRelease(){
   const d = derive();
-  if (d.tips <= 0.005) return toast("Nothing in the jar yet");
-  addTx({ kind:"allocate", amount:-d.tips, itemId:d.jarId, date:todayISO(),
-          note:"Released into my money" });
+  const amt = padValue();
+  if (!d.jarId || d.tips <= 0.005) { closeSheet(); render(); return toast("Nothing in the jar yet"); }
+  if (amt <= 0) return toast("Enter an amount above zero");
+  if (amt > d.tips + 0.005) return toast("The jar only holds " + fmt(d.tips));
+  addTx({ kind:"allocate", amount:-amt, itemId:d.jarId, date:recordDate(), note:"Released into my money" });
   closeSheet(); render();
-  toast("+" + fmt(d.tips) + " · yours to spend");
+  toast("+" + fmt(amt) + " · yours to spend · " + fmt(derive().tips) + " left in the jar");
 }
 
 /* ---- spend straight from the tip jar ----
@@ -2985,9 +3015,9 @@ function sheetTips(){
       month.total > 0.005
         ? esc(fmt(month.total) + " earned this month over " + month.days + " day" + (month.days === 1 ? "" : "s"))
         : "Nothing yet this month."}</div>
-    <div class="say">Tips sit here instead of in your spending money. Buy something with some of them and your money stays as it is, or release the lot when the month is done and the jar goes back to zero.</div>
-    <button class="pill go ${d.tips > 0.005 ? "" : "dead"}" data-do="release">${
-      d.tips > 0.005 ? "Release " + esc(fmt(d.tips)) + " into my money" : "Nothing to release"}</button>
+    <div class="say">Tips sit here instead of in your spending money. Buy something with some of them and your money stays as it is, or release some or all of it into your money — when you lodge the cash in the bank, say.</div>
+    <button class="pill go ${d.tips > 0.005 ? "" : "dead"}" data-act="${d.tips > 0.005 ? "release" : ""}">${
+      d.tips > 0.005 ? "Release into my money" : "Nothing to release"}</button>
     ${d.tips > 0.005 ? `<button class="pill ghost" style="width:100%;margin-top:10px" data-act="jarspend">Spend some from the jar</button>` : ""}
     ${hist}`);
 }
@@ -3456,6 +3486,7 @@ document.addEventListener("click", e => {
     count: () => { ui.pad = ""; sheetCount(); },
     tips: sheetTips,
     jarspend: () => { ui.pad = ""; ui.other = ""; ui.date = todayISO(); ui.pick = false; sheetJarSpend(); },
+    release: () => { ui.pad = ""; ui.date = todayISO(); ui.pick = false; sheetRelease(); },
     cardpaste: doCardPaste,
     relayon: doRelayOn,
     relayoff: doRelayOff,

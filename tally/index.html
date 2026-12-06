@@ -766,7 +766,7 @@ function viewHome(nw){
     </div>`;
   }
   const ch = monthChange(nw.total);
-  const pts = netWorthSeries(addDays(today(), -30), today(), 31).map(p => p.v);
+  const pts = netWorthSeries(chartFrom(addDays(today(), -30)), today(), 31).map(p => p.v);
   let h = "";
   if (state.settings.demo) h += `<div class="card" style="background:var(--warn2);color:var(--warn);font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px">Example data <button class="btn sm" data-act="start-fresh" style="margin-left:auto">Start fresh</button></div>`;
   h += `<div class="card" data-act="tab:wallet" style="cursor:pointer">
@@ -947,7 +947,7 @@ function weekCardHTML(w){
 function viewBudgets(){
   const mk = ui.month, b = budgetFor(mk), w = weekInfo();
   let h = monthNav();
-  if (w && mk === thisMonth()) h += weekCardHTML(w) + `<div class="sec"><h2>${esc(monthName(mk))}</h2></div>`;
+  if (w && mk === thisMonth()) h += weekCardHTML(w) + `<div class="sec"><h2>By category</h2></div>`;
   h += monthBudgetsHTML(mk, b);
   if (!w) h += `<div class="card" style="display:flex;align-items:center;gap:12px"><span class="av">🗓️</span><span style="flex:1;min-width:0"><b style="display:block">Live on a weekly amount?</b><span class="small muted">Set a weekly limit and see what's left each week.</span></span><button class="btn sm" data-act="weekly">Set</button></div>`;
   return h;
@@ -1065,11 +1065,19 @@ function changeText(diff, was, words){
   if (Math.abs(diff) < 0.005) return `<span class="muted" style="font-weight:500">No change ${esc(words)}</span>`;
   return `<span class="${diff < 0 ? "down" : "up"}">${diff >= 0 ? "▲ " : "▼ "}${esc(fmt(Math.abs(diff)))}${was ? " (" + Math.abs(diff / was * 100).toFixed(1) + "%)" : ""} ${esc(words)}</span>`;
 }
+/* Before the first entry there's nothing to draw: a line climbing from €0 the
+   day before you started would only look like growth. */
+function chartFrom(from){
+  const first = state.tx.reduce((m, t) => !m || t.date < m ? t.date : m, null);
+  if (!first || first <= from || first >= today()) return from;
+  return Math.abs(netWorthAt(addDays(first, -1))) < 0.005 ? first : from;
+}
 function viewWallet(nw){
-  const series = netWorthSeries(rangeStart(ui.range), today(), 120);
+  const from0 = rangeStart(ui.range), from = chartFrom(from0);
+  const series = netWorthSeries(from, today(), 120);
   const start = series[0].v;
   let h = `<div class="card"><div class="lab">Net worth</div><div class="big" data-chart-big="nw">${esc(fmt(nw.total))}</div>
-    <div class="small" style="margin-top:4px;font-weight:600" data-chart-sub="nw">${changeText(r2(nw.total - start), Math.abs(start), rangeWords(ui.range))}</div>
+    <div class="small" style="margin-top:4px;font-weight:600" data-chart-sub="nw">${changeText(r2(nw.total - start), Math.abs(start), from !== from0 ? "since " + shortDate(from) : rangeWords(ui.range))}</div>
     ${chartHTML("nw", series)}
     <div class="seg" style="margin-top:12px">${Object.keys(RANGES).map(k => `<button type="button" data-act="range:${k}" aria-pressed="${ui.range === k}">${RANGES[k][0]}</button>`).join("")}</div>
     <div class="split" style="margin-top:16px"><div><div class="lab">Own</div><div class="mid up">${esc(fmt(nw.assets, null, true))}</div></div>

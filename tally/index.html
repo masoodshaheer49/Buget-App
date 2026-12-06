@@ -104,6 +104,13 @@ select.input{background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{padding:7px 11px;border-radius:99px;background:var(--card2);font-size:14px;border:1.5px solid transparent;white-space:nowrap}
+.sortme{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:11px 13px;border-radius:13px;background:var(--card2);font-size:14px;text-align:left}
+.sortme span{flex:1;color:var(--ink2)}
+.sortme b{color:var(--accent);font-weight:700}
+.chips.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 44px 4px 0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 46px),transparent)}
+.chips.one::-webkit-scrollbar{display:none}
+.sortg{padding:12px 0;border-bottom:1px solid var(--line)}
+.sortg:last-of-type{border-bottom:0}
 .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent2);color:var(--accent);font-weight:650}
 .btn{display:block;width:100%;padding:14px;border-radius:15px;background:var(--accent);color:var(--on-accent);font-weight:750;margin-top:18px;text-align:center}
 .btn.ghost{background:var(--card2);color:var(--ink)}
@@ -860,6 +867,9 @@ function viewSpending(){
     h += `<div class="donutwrap"><div class="donut"><svg viewBox="0 0 140 140"><circle r="52" cx="70" cy="70" style="fill:none;stroke:var(--card2);stroke-width:20"/>${segs}</svg>
       <div class="c"><span class="small muted">Top</span><b>${esc(shown[0].c.emoji)} ${pct(shown[0].v, spent)}%</b></div></div>
       <div class="legend">${shown.map((p, i) => `<button ${p.c.id ? `data-act="cat-open:${esc(p.c.id)}"` : "disabled"}><i style="background:var(--c${i % 12 + 1})"></i><span>${esc(p.c.emoji + " " + p.c.name)}</span><em>${esc(fmt(p.v, null, true))}</em></button>`).join("")}</div></div>`;
+    const loose = monthTx(mk).filter(inOther), looseSum = loose.reduce((a, t) => a + spendMain(t), 0);
+    if (loose.length && looseSum >= spent * 0.1)
+      h += `<button class="sortme" data-act="sort"><span>📦 ${loose.length === 1 ? "1 entry" : loose.length + " entries"} in Other</span><b>Sort them</b></button>`;
   }
   h += `</div>`;
   h += `<div class="sec"><h2>Last 6 months</h2></div><div class="card">${trendHTML(mk)}</div>`;
@@ -1198,6 +1208,7 @@ function saveTx(){
     billId: f.billId || null, billDate: f.billDate || null, src: f.src || null
   };
   const i = state.tx.findIndex(x => x.id === t.id);
+  if (i >= 0 && (state.tx[i].catSet || state.tx[i].categoryId !== t.categoryId)) t.catSet = true;
   if (i >= 0) state.tx[i] = t; else state.tx.push(t);
   save(); closeSheet(); render();
   toast((t.kind === "income" ? "+" : t.kind === "transfer" ? "" : "−") + fmt(amount, curOf(t.accountId)) + (t.note ? " · " + t.note : ""));
@@ -1550,9 +1561,57 @@ function sheetCategory(id, mk){
   }
   h += `<div style="margin-top:14px">${trendHTML(mk, id)}</div>
     <div class="sec"><h2>Entries</h2><span class="small muted">${list.length}</span></div>
+    ${!inc && /^c-other$/.test(id) && list.length ? `<button class="sortme" data-act="sort" style="margin:0 0 6px"><span>Put these where they belong</span><b>Sort them</b></button>` : ""}
     <div>${list.length ? list.map(txRow).join("") : `<div class="empty">Nothing in ${esc(monthName(mk))}.</div>`}</div>
     <button class="btn ghost" data-act="cat-edit:${esc(id)}">${inc ? "Edit category" : budget ? "Change limit or name" : "Set a monthly limit"}</button>`;
   openSheet(c.emoji + " " + c.name, h);
+}
+/* Entries that landed in Other, one row per name, a tap to file each.
+   Filing a name files every entry with that name still in Other, and
+   whatever comes in later under that name follows it. */
+const inOther = t => t.kind === "expense" && (!t.categoryId || /^c-other$/.test(t.categoryId) || !cat(t.categoryId));
+function otherGroups(mk){
+  const g = new Map();
+  monthTx(mk).filter(inOther).sort(byDateDesc).forEach(t => {
+    const k = (t.note || "").trim().toLowerCase() || "#" + t.id;
+    if (!g.has(k)) g.set(k, { key: k, note: (t.note || "").trim() || "No name", list: [] });
+    g.get(k).list.push(t);
+  });
+  return [...g.values()].sort((a, z) => z.list.reduce((x, t) => x + spendMain(t), 0) - a.list.reduce((x, t) => x + spendMain(t), 0));
+}
+function sheetSort(mk, keep){
+  mk = mk || ui.month;
+  ui.sheet = "sort"; ui.sortMonth = mk;
+  const groups = otherGroups(mk); ui.sortGroups = groups;
+  const used = {}; state.tx.forEach(t => { if (t.kind === "expense" && t.categoryId) used[t.categoryId] = (used[t.categoryId] || 0) + 1; });
+  const cats = state.categories.filter(c => c.kind === "expense" && !/^c-other$/.test(c.id)).sort((a, z) => (used[z.id] || 0) - (used[a.id] || 0) || (a.order || 0) - (z.order || 0));
+  const body = groups.length
+    ? `<p class="muted small" style="margin-top:0">${groups.length === 1 ? "One name" : groups.length + " names"} in Other for ${esc(monthName(mk))}. Tap where each belongs; next time it goes there by itself.</p>` +
+      groups.map((g, i) => {
+        const total = g.list.reduce((x, t) => x + spendMain(t), 0);
+        const more = g.key[0] === "#" ? 0 : state.tx.filter(t => inOther(t) && (t.note || "").trim().toLowerCase() === g.key && mkey(t.date) !== mk).length;
+        return `<div class="sortg"><div style="display:flex;align-items:baseline;gap:10px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.note)}</b><span class="num" style="font-weight:650">−${esc(fmt(total))}</span></div>
+          <div class="small muted" style="margin:2px 0 8px">${g.list.length > 1 ? g.list.length + " times · " : ""}${esc(shortDate(g.list[0].date))}${more ? " · and " + more + " more in other months" : ""}</div>
+          <div class="chips one">${cats.map(c => `<button type="button" class="chip" data-act="sort-set:${i}:${esc(c.id)}">${esc(c.emoji + " " + c.name)}</button>`).join("")}</div></div>`;
+      }).join("") + `<button class="btn ghost" data-act="close">Done</button>`
+    : `<div class="empty" style="padding:26px 0 8px"><div style="font-size:40px">🎉</div><b style="display:block;margin-top:8px">All sorted</b><span class="small muted">Nothing left in Other for ${esc(monthName(mk))}.</span></div><button class="btn" data-act="close">Done</button>`;
+  if (keep && $("#sheet").classList.contains("open")) {
+    const top = $("#sheet").scrollTop;
+    openSheet("Sort Other", body);
+    $("#sheet").scrollTop = top;
+  } else openSheet("Sort Other", body);
+}
+function sortSet(i, catId){
+  const g = (ui.sortGroups || [])[i], c = cat(catId);
+  if (!g || !c) return;
+  const hit = g.key[0] === "#" ? g.list : state.tx.filter(t => inOther(t) && (t.note || "").trim().toLowerCase() === g.key);
+  const before = hit.map(t => [t, t.categoryId, t.catSet]);
+  hit.forEach(t => { t.categoryId = c.id; t.catSet = true; });
+  save(); render(); sheetSort(ui.sortMonth, true);
+  toast(g.note + " → " + c.emoji + " " + c.name + (hit.length > 1 ? " · " + hit.length + " entries" : ""), () => {
+    before.forEach(([t, id, set]) => { t.categoryId = id; if (set) t.catSet = true; else delete t.catSet; });
+    save(); render(); if (ui.sheet === "sort") sheetSort(ui.sortMonth, true);
+  });
 }
 function sheetHidden(){
   ui.sheet = "hidden";
@@ -1744,15 +1803,25 @@ function applyPockets(){
     state.accounts.push(x);
   });
   r.cats.forEach(c => { if (!cat(c.id)) state.categories.push(Object.assign({ order: state.categories.length }, c)); });
-  const ids = new Set(r.tx.map(t => t.id));
-  state.tx = state.tx.filter(t => t.src !== "pockets" && !ids.has(t.id)).concat(r.tx);
+  const was = {}; state.tx.forEach(t => { if (t.src === "pockets" && t.catSet && cat(t.categoryId)) was[t.id] = t.categoryId; });
+  const incoming = r.tx.filter(t => !state.tombs[t.id]).map(t => was[t.id] ? Object.assign({}, t, { categoryId: was[t.id], catSet: true }) : t);
+  const ids = new Set(incoming.map(t => t.id)), claimed = new Set();
+  const dupes = new Set();
+  state.tx.forEach(t => {
+    if (!/^card-/.test(t.id) || t.kind !== "expense") return;
+    const twin = incoming.find(x => x.kind === "expense" && !claimed.has(x.id) && Math.abs(x.amount - t.amount) < 0.005 && Math.abs(daysBetween(x.date, t.date)) <= 1);
+    if (!twin) return;
+    claimed.add(twin.id); dupes.add(t.id); state.tombs[t.id] = Date.now();
+    if (t.catSet && !twin.catSet && cat(t.categoryId)) { twin.categoryId = t.categoryId; twin.catSet = true; }
+  });
+  state.tx = state.tx.filter(t => t.src !== "pockets" && !ids.has(t.id) && !dupes.has(t.id)).concat(incoming);
   state.bills = state.bills.filter(b => !/^pk-/.test(b.id)).concat(r.bills);
   state.settings.pocketsAt = today();
   if (r.relay && !state.settings.relay) state.settings.relay = r.relay;
   if (r.weekLimit && !num(state.settings.weekLimit)) Object.assign(state.settings, { weekLimit: r.weekLimit, weekStart: 1, weekBills: r.weekBills });
   ui.pk = null;
   save(); closeSheet(); ui.tab = "home"; ui.month = thisMonth(); render(); window.scrollTo(0, 0);
-  toast("Brought in " + r.tx.length + " entries from Pockets");
+  toast("Brought in " + incoming.length + " entries from Pockets");
 }
 
 /* ---------- settings ---------- */
@@ -2081,6 +2150,8 @@ document.addEventListener("click", e => {
     "pk-text": () => readPockets(val("pk-text")),
     "pk-apply": applyPockets,
     "cat-open": () => sheetCategory(arg),
+    sort: () => sheetSort(ui.sheet === "cat-view" ? ui.catMonth : ui.tab === "spending" ? ui.month : thisMonth()),
+    "sort-set": () => { const [i, c] = arg.split(/:(.*)/s); sortSet(+i, c); },
     "cat-month": () => sheetCategory(ui.catId, arg > thisMonth() ? thisMonth() : arg),
     "month-go": () => { ui.month = arg; ui.day = null; render(); },
     range: () => { ui.range = arg; render(); },

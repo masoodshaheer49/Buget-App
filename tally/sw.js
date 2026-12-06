@@ -1,7 +1,7 @@
 /* Tally offline cache. Its own cache name and its own scope (/tally/), so it
    never touches the Pockets cache. The page is network-first, so a new
    version shows up the next time you open it with signal. */
-const VERSION = "tally-v3";
+const VERSION = "tally-v4";
 const SHELL = ["./", "index.html", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {

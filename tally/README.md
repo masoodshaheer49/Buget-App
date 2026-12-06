@@ -13,7 +13,7 @@ apart from Safari (and apart from Pockets).
 The first time you open it, Tally asks for your main currency and the
 accounts you have (bank, second bank, cash, savings, a credit card) with
 what's in each. Tick the ones you want and type the amounts; you can add
-more later in Wallet.
+more later in Accounts.
 
 ### Bring in your money from Pockets
 
@@ -30,13 +30,20 @@ is not touched.
 
 ## What it does
 
-| Tab | What you see |
+Tally is dark by default (Settings → Look switches to light or to match the
+phone). Three round buttons float at the bottom: **search**, **+** to add an
+entry, and the **grid**, which opens a menu of every screen with its number
+on it. The month sits in a capsule at the top: the arrows step a month, the
+name opens a list of every month.
+
+| Screen | What you see |
 | --- | --- |
-| **Home** | Net worth and how it moved this month (with a line of the last 60 days), a "Type it: lunch 12.50" box that shows what it understood as you type, what's left this week (or this month), bills left, your cards, a calendar of daily spending, and the latest entries. |
-| **Spending** | Any month: total, the same point last month, a ring of categories, six months of money in and out, a calendar (tap a day for just that day) and every entry grouped by day. Tap a category for its own page: month by month, its budget, its trend and its entries. A search box finds any entry in any month by name, category, account or amount. Moves between your own accounts are tucked away under one link. When a good slice sits in Other, **Sort them** lists those names with a row of categories under each: one tap files every entry with that name, and later ones follow. |
-| **Budgets** | A **weekly limit** (like €165 a week): spent, left, days to go and safe per day, starting Monday or Sunday, with bills left out or given a weekly share (Phone €20 every 28 days counts €5 a week). Savings accounts and the tip jar don't count. Then a monthly limit per category: left, safe each day, on pace or too fast. |
-| **Bills** | Bills and subscriptions by due date: paid, due today, overdue, in N days. What's left to pay this month, % paid, and versus last month. Pay records the payment; Undo takes it back. Money you expect in (salary every two weeks) goes in its own section with **Got it**. Monthly, weekly, yearly or every N days (28 for a phone plan), and a set number of payments for instalments. You can look ahead to next month. |
-| **Wallet** | Net worth over 1 month, 3, 6, a year or all time; slide a finger along the line to see any day. What you own and owe. Bank accounts, cash, savings, cards, property and loans, each in its own currency. Cards show what's left of the limit, the statement balance, the due date, points and the annual fee, and **Pay it off** fills in a transfer from your bank, with one tap for the statement balance or all of it. Hide an account you no longer use; it still counts in net worth. Portfolio: stocks, funds and crypto with value, total gain and the change since you last updated prices. |
+| **Overview** | A white tile with what's left this week (or this month, or what you've spent), net worth and how it moved this month, a "Type it: lunch 12.50" box that shows what it understood as you type, this month's spending piling up against last month's, your top categories as blocks, bills left with the next one due, your cards, and the latest entries. |
+| **Spending** | Any month as a ring of categories, the total in the middle and the biggest slices named around it (tap a name for that category). The button at the top swaps the ring for three months of days as squares, brighter where more went out; tap a day for just that day. Under it: today, the daily average and the change against the same days last month, six months of money in and out, a search box that finds any entry in any month, and every entry grouped by day. Moves between your own accounts are tucked away under one link. When a good slice sits in Other, **Sort them** files those names with one tap each. |
+| **Budget** | A **weekly limit** (like €165 a week): what's left, a bar with a mark for where you should be by today, days to go, the limit, what you spent, the bills' share and what's safe per day. Weeks start Monday or Sunday; bills are left out or given a weekly share (Phone €20 every 28 days counts €5 a week). Savings and the tip jar don't count. Then a monthly limit per category, each with a ring round its icon that fills as you spend. |
+| **Bills** | What's left to pay this month, % paid, total, paid and the change against last month, then every bill as a coloured card, stacked like a wallet: overdue, due today, tomorrow or in N days, and paid ones at the bottom. Tap a card for its details, **Pay** (or **Mark as unpaid**) and Edit; each bill can have its own colour. Money you expect in (salary every two weeks) has its own stack with **Got it**. Monthly, weekly, yearly or every N days (28 for a phone plan), and a set number of payments for instalments. You can look ahead to next month. |
+| **Accounts** | Net worth over 1 month, 3, 6, a year or all time; slide a finger along the line to see any day. What you own and owe. Bank accounts, cash, savings, property and loans as coloured cards (pick a colour in Edit), credit cards side by side. A card shows the remaining limit and how much is used, the statement balance with Paid or To pay, the due date, points and the annual fee, and **Pay it off** fills in a transfer from your bank. Hide an account you no longer use; it still counts in net worth. |
+| **Portfolio** | Stocks, funds and crypto: value, total gain, the change since you last updated prices, and a bar of how it's spread. Each kind is a card; tap it for its holdings. |
 
 ### Quick entry
 

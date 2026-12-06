@@ -317,7 +317,7 @@ function fmt(n, cur, whole){
     try { fmtCache[k] = new Intl.NumberFormat(undefined, { style:"currency", currency:cur, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }); }
     catch (e) { fmtCache[k] = { format: x => cur + " " + x.toFixed(whole ? 0 : 2) }; }
   }
-  return fmtCache[k].format(whole ? Math.round(num(n)) : r2(num(n)));
+  return fmtCache[k].format(whole ? Math.round(num(n)) : r2(num(n))).replace(/^-/, "−");
 }
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -333,7 +333,7 @@ let ui = { tab:"home", month:thisMonth(), day:null, f:null, sheet:null, q:"", ra
 function freshState(){
   return {
     schema: SCHEMA,
-    settings: { currency:"EUR", theme:"auto", rates:{}, ratesAt:null, autoRates:true, payAccount:null, demo:false },
+    settings: { currency:"EUR", theme:"auto", rates:{}, ratesAt:null, autoRates:true, payAccount:null, demo:false, weekLimit:0, weekStart:1, weekBills:false },
     accounts: [],
     categories: DEFAULT_CATS.map(([id, name, emoji, kind], i) => ({ id, name, emoji, kind, budget:0, order:i })),
     tx: [], bills: [], holdings: [], snapsInv: {}, tombs: {}
@@ -515,6 +515,40 @@ function budgetFor(mk){
     perDay: daysLeft > 0 ? r2(Math.max(0, left) / daysLeft) : 0,
     onPace: used <= expected + 0.005, expected: r2(expected), day, days, spent };
 }
+
+/* A weekly limit: the most you want to spend in a week. Bill payments are
+   planned, so they never count; with "bills take a weekly share" on, each
+   bill's monthly cost spread over the weeks counts instead — the way
+   Pockets spreads the phone bill at €5 a week. */
+function weekStartOf(iso){
+  const ws = num(state.settings.weekStart) === 0 ? 0 : 1;
+  return addDays(iso, -((parseISO(iso).getDay() - ws + 7) % 7));
+}
+function weekShare(b){
+  if (!monthlyCost(b)) return 0;
+  const a = toMain(b.amount, curOf(b.accountId));
+  return b.freq === "week" ? a : b.freq === "days" ? a * 7 / Math.max(1, num(b.every)) : b.freq === "year" ? a / 52 : a * 12 / 52;
+}
+function billsWeekShare(){
+  return r2(state.bills.reduce((a, b) => a + weekShare(b), 0));
+}
+function weekInfo(back){
+  const lim = num(state.settings.weekLimit);
+  if (!(lim > 0)) return null;
+  const t = today(), from = addDays(weekStartOf(t), -7 * (back || 0)), to = addDays(from, 6);
+  const upto = to < t ? to : t;
+  const own = r2(state.tx.reduce((a, x) => x.kind === "expense" && !x.billId && x.date >= from && x.date <= upto && countsInWeek(acct(x.accountId)) ? a + spendMain(x) : a, 0));
+  const share = state.settings.weekBills ? billsWeekShare() : 0;
+  const spent = r2(own + share), left = r2(lim - spent);
+  const daysLeft = to < t ? 0 : daysBetween(t, to) + 1;
+  const dayNo = 7 - daysLeft + 1;
+  return { lim, own, share, spent, left, from, to, daysLeft, resets: addDays(to, 1),
+    perDay: daysLeft > 0 ? r2(Math.max(0, left) / daysLeft) : 0, onPace: spent <= lim * Math.min(7, dayNo) / 7 + 0.005 };
+}
+/* Savings, property and loans stay out of the weekly limit unless you say
+   otherwise; so does the Tip jar brought in from Pockets. */
+const countsInWeek = a => !a ? true : a.noWeek != null ? !a.noWeek : !["savings","asset","loan"].includes(a.type);
+const dayName = iso => parseISO(iso).toLocaleDateString(undefined, { weekday:"short" });
 
 /* ============================================================
    Bills and subscriptions
@@ -738,10 +772,14 @@ function viewHome(nw){
   <form class="quick" data-form="quick"><input id="quick" placeholder="Type it: lunch 12.50" autocomplete="off" enterkeyhint="done" data-input="quickhint"><button>Add</button></form>
   <div id="quickhint" class="hint"></div>`;
 
-  const b = budgetFor(thisMonth());
+  const b = budgetFor(thisMonth()), wk = weekInfo();
   const bl = billsIn(thisMonth());
   h += `<div class="grid2" style="margin-top:12px">`;
-  h += b.total > 0
+  h += wk ? `<div class="card" data-act="tab:budgets" style="cursor:pointer"><div class="lab">Left this week</div>
+        <div class="mid ${wk.left < 0 ? "down" : ""}" style="margin-top:6px">${esc(fmt(Math.abs(wk.left), null, Math.abs(wk.left) >= 100))}${wk.left < 0 ? ` <span class="small" style="font-weight:650">over</span>` : ""}</div>
+        <div class="small muted" style="margin-top:2px">${wk.left > 0 ? esc(fmt(wk.perDay)) + " a day · " : ""}resets ${esc(dayName(wk.resets))}</div>
+        <div style="margin-top:8px"><span class="badge ${wk.left < 0 ? "bad" : wk.onPace ? "" : "warn"}">${wk.left < 0 ? "Over" : wk.onPace ? "On pace" : "Too fast"}</span></div></div>`
+    : b.total > 0
     ? `<div class="card" data-act="tab:budgets" style="cursor:pointer"><div class="lab">Left to spend</div>
         <div class="mid ${b.left < 0 ? "down" : ""}" style="margin-top:6px">${esc(fmt(b.left, null, true))}</div>
         <div class="small muted" style="margin-top:2px">${b.left > 0 ? esc(fmt(b.perDay)) + " a day" : "over budget"}</div>
@@ -752,7 +790,7 @@ function viewHome(nw){
     ? `<div class="card" data-act="tab:bills" style="cursor:pointer"><div class="lab">Bills left</div>
         <div class="mid" style="margin-top:6px">${esc(fmt(bl.left, null, true))}</div>
         <div class="small muted" style="margin-top:2px">${bl.rows.length ? pct(bl.paidCount, bl.rows.length) + "% paid this month" : "none this month"}</div>
-        ${nb ? `<div class="small" style="margin-top:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nb.bill.name)} · ${esc(shortDate(nb.iso))}</div>` : ""}</div>`
+        ${nb ? `<div class="small ${nb.iso < today() ? "down" : ""}" style="margin-top:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nb.bill.name)} · ${nb.iso < today() ? "overdue" : esc(shortDate(nb.iso))}</div>` : ""}</div>`
     : `<div class="card" data-act="tab:bills" style="cursor:pointer"><div class="lab">Bills</div><div class="small muted" style="margin-top:6px">Add bills and subscriptions to see what's due and what's left to pay.</div><div class="link" style="margin-top:8px">Add a bill</div></div>`;
   h += `</div>`;
 
@@ -883,10 +921,28 @@ function trendHTML(mk, catId){
 }
 
 /* ---------- Budgets ---------- */
+function weekCardHTML(w){
+  const pace = clamp((7 - w.daysLeft + 1) / 7 * 100, 0, 100), used = clamp(w.spent / w.lim * 100, 0, 100);
+  return `<div class="card" data-act="weekly" style="cursor:pointer"><div class="split" style="margin-top:0;align-items:baseline"><div class="lab">This week</div><span class="link">Change</span></div>
+    <div class="big ${w.left < 0 ? "down" : ""}">${esc(fmt(Math.abs(w.left)))}${w.left < 0 ? ` <span class="mid">over</span>` : ""}</div>
+    <div class="small muted" style="margin-top:4px">${w.left < 0 ? "Spent " + esc(fmt(w.spent)) + " of " : "left of "}${esc(fmt(w.lim, null, true))} · resets ${esc(dayName(w.resets))}${w.share ? " · bills take " + esc(fmt(w.share)) : ""}</div>
+    <div class="bar"><i class="${w.left < 0 ? "bad" : w.onPace ? "" : "warn"}" style="width:${used.toFixed(1)}%"></i><u style="left:${pace.toFixed(1)}%"></u></div>
+    <div class="split"><div><div class="lab">Safe each day</div><div class="mid">${esc(fmt(w.perDay))}</div><div class="small muted">${w.daysLeft} day${w.daysLeft === 1 ? "" : "s"} to go</div></div>
+    <div style="text-align:right"><div class="lab">Pace</div><div style="margin-top:6px"><span class="badge ${w.left < 0 ? "bad" : w.onPace ? "" : "warn"}">${w.left < 0 ? "Over" : w.onPace ? "On pace" : "Too fast"}</span></div></div></div></div>`;
+}
 function viewBudgets(){
-  const mk = ui.month, b = budgetFor(mk);
+  const mk = ui.month, b = budgetFor(mk), w = weekInfo();
   let h = monthNav();
-  if (!b.total) {
+  if (w && mk === thisMonth()) h += weekCardHTML(w) + `<div class="sec"><h2>${esc(monthName(mk))}</h2></div>`;
+  h += monthBudgetsHTML(mk, b);
+  if (!w) h += `<div class="card" style="display:flex;align-items:center;gap:12px"><span class="av">🗓️</span><span style="flex:1;min-width:0"><b style="display:block">Live on a weekly amount?</b><span class="small muted">Set a weekly limit and see what's left each week.</span></span><button class="btn sm" data-act="weekly">Set</button></div>`;
+  return h;
+}
+function monthBudgetsHTML(mk, b){
+  let h = "";
+  if (!b.total && weekInfo()) {
+    h += `<div class="card" style="display:flex;align-items:center;gap:12px"><span class="av">🎯</span><span style="flex:1;min-width:0"><b style="display:block">Limits per category</b><span class="small muted">Optional: a monthly limit for food, transport…</span></span><button class="btn sm ghost" data-act="cats">Set</button></div>`;
+  } else if (!b.total) {
     h += `<div class="card hero"><div style="font-size:40px">🎯</div><h2>A limit for each category</h2><p>Give your categories a monthly limit and Tally shows what's left, what's safe to spend each day, and whether you're on pace.</p><button class="btn" data-act="cats">Set budgets</button></div>`;
   } else {
     const usedPct = clamp(b.used / b.total * 100, 0, 100);
@@ -1205,6 +1261,7 @@ function drawAccount(){
       <div class="field"><label for="a-dueDay">Payment due day</label><input class="input num" id="a-dueDay" inputmode="numeric" value="${esc(f.dueDay || "")}" placeholder="15"></div></div>
       <div class="field"><label for="a-points">Points or miles</label><input class="input num" id="a-points" inputmode="numeric" value="${esc(f.points || "")}" placeholder="0"></div>
       <div class="field"><span class="flab">Card colour</span><div class="swatches">${CARD_COLORS.map(c => `<button type="button" class="swatch g-${c}" data-act="card-color:${c}" aria-pressed="${f.color === c}" aria-label="${c}"></button>`).join("")}</div></div>` : ""}
+    ${num(state.settings.weekLimit) && !["asset","loan"].includes(f.type) ? `<div class="field"><span class="flab">Spending from it, in the weekly limit</span><div class="seg"><button type="button" data-act="acct-week:1" aria-pressed="${countsInWeek(f)}">Counts</button><button type="button" data-act="acct-week:0" aria-pressed="${!countsInWeek(f)}">Doesn't count</button></div></div>` : ""}
     ${!isNew ? `<div class="note">To change the balance, use “Set balance” on the account. Earlier transactions stay as they are.</div>` : debt ? `<div class="note">Type what you owe as a positive number.</div>` : ""}
     <button class="btn" data-act="acct-save">${isNew ? "Add it" : "Save"}</button>
     ${isNew ? "" : `<button class="btn ghost" data-act="acct-hide:${esc(f.id)}">${f.archived ? "Show it again" : "Hide it"}</button>
@@ -1222,6 +1279,7 @@ function saveAccount(){
   Object.assign(a, { type: f.type, name, currency: f.currency || main(),
     limit: parseAmount(f.limit), statementDay: day(f.statementDay), dueDay: day(f.dueDay),
     annualFee: parseAmount(f.annualFee), points: Math.round(parseAmount(f.points)), color: f.color || "midnight" });
+  if (f.noWeek != null) a.noWeek = !!f.noWeek;
   if (isNew) { const v = parseAmount(f.opening); a.opening = ACCT[f.type].debt ? -Math.abs(v) : v; state.accounts.push(a); }
   save(); closeSheet(); render(); toast(name + " saved");
 }
@@ -1440,6 +1498,31 @@ function deleteCat(){
   save(); render(); sheetCats(); toast("Deleted — its records moved to Other");
 }
 
+/* ---------- weekly limit ---------- */
+function sheetWeekly(){
+  ui.sheet = "weekly";
+  const st = state.settings;
+  ui.f = { lim: num(st.weekLimit) || "", ws: num(st.weekStart) === 0 ? 0 : 1, wb: !!st.weekBills };
+  drawWeekly();
+}
+function drawWeekly(){
+  const f = ui.f, share = billsWeekShare();
+  openSheet("Weekly limit", `
+    <p class="muted small">The most you want to spend in a week. Paying a bill never counts — it's planned.</p>
+    <div class="field"><label for="w-lim">Each week (${esc(main())})</label><input class="input amount num" id="w-lim" inputmode="decimal" value="${esc(String(f.lim))}" placeholder="165"></div>
+    <div class="field"><span class="flab">The week starts on</span><div class="seg">${[[1,"Monday"],[0,"Sunday"]].map(([k, l]) => `<button type="button" data-act="week-start:${k}" aria-pressed="${f.ws === k}">${l}</button>`).join("")}</div></div>
+    <div class="field"><span class="flab">Bills</span><div class="seg"><button type="button" data-act="week-bills:0" aria-pressed="${!f.wb}">Leave them out</button><button type="button" data-act="week-bills:1" aria-pressed="${f.wb}">Take a weekly share</button></div>
+      <div class="note">${share ? "Your bills come to about " + esc(fmt(share)) + " a week. " : ""}With a weekly share, that comes off the limit every week, so a bill never lands all at once.</div></div>
+    <button class="btn" data-act="weekly-save">Save</button>
+    ${num(state.settings.weekLimit) ? `<button class="btn ghost" data-act="weekly-off">Turn it off</button>` : ""}`);
+}
+function saveWeekly(){
+  const v = parseAmount(val("w-lim"));
+  if (!(v > 0)) return toast("Type the weekly amount");
+  Object.assign(state.settings, { weekLimit: v, weekStart: ui.f.ws, weekBills: ui.f.wb });
+  save(); closeSheet(); render(); toast("Weekly limit " + fmt(v, null, true));
+}
+
 /* ---------- one category ---------- */
 function catTotal(mk, id){
   const c = cat(id), inc = c && c.kind === "income";
@@ -1534,7 +1617,7 @@ function pocketsConvert(d){
   const accounts = [A("pk-main", "bank", "Spending money")], into = {};
   items.forEach(i => {
     if (i.type === "goal" && i.kind !== "debt" && !i.deletedOn) { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "savings", i.name || "Goal", { archived: !!i.archived })); }
-    if (i.type === "tips") { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "cash", "Tip jar")); }
+    if (i.type === "tips") { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "cash", "Tip jar", { noWeek: true })); }
   });
   const txs = (Array.isArray(d.tx) ? d.tx : []).filter(t => t && t.id && !tomb[t.id] && Number.isFinite(Number(t.amount)) && Number(t.amount) !== 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date || ""));
   const counts = {};
@@ -1560,12 +1643,16 @@ function pocketsConvert(d){
     if (/^\d{4}-\d{2}$/.test(period || "")) return dayOf(period, Math.min(Math.max(1, num(item.dueDay) || 1), daysIn(period)));
     return null;
   };
-  const tx = [];
+  const tx = [], paidFrom = {}, skip = new Set();
   txs.forEach(t => {
+    if (t.kind === "allocate" && t.pair && num(t.amount) < 0 && into[t.itemId]) { paidFrom[t.pair] = into[t.itemId]; skip.add(t.id); }
+  });
+  txs.forEach(t => {
+    if (skip.has(t.id) && txs.some(x => x.id === t.pair && x.kind === "expense")) return;
     const amt = r2(num(t.amount)), note = String(t.note || "").trim(), label = String(t.label || "").trim();
     const base = { id: "pk-" + t.id, date: t.date, note: note || label, src: "pockets", toAccountId:null, toAmount:null, billId:null, billDate:null, categoryId:null };
     if (t.kind === "income" || t.kind === "expense") {
-      const x = Object.assign(base, { kind: t.kind, amount: Math.abs(amt), accountId: "pk-main", categoryId: catFor(label, note, t.kind) });
+      const x = Object.assign(base, { kind: t.kind, amount: Math.abs(amt), accountId: (t.kind === "expense" && paidFrom[t.id]) || "pk-main", categoryId: catFor(label, note, t.kind) });
       if (amt < 0) x.kind = t.kind === "income" ? "expense" : "income";
       const it = byId[t.itemId];
       if (t.kind === "expense" && it && it.type === "bill" && t.billPeriod) { x.billId = "pk-" + it.id; x.billDate = billDate(it, t.billPeriod); }
@@ -1607,7 +1694,9 @@ function pocketsConvert(d){
     else { bal[t.accountId] -= t.amount; bal[t.toAccountId] += t.amount; }
   });
   accounts.forEach(a => a.preview = r2(bal[a.id]));
-  return { accounts, tx, bills, cats, currency: cur, first: txs.reduce((m, t) => !m || t.date < m ? t.date : m, null) };
+  const st = d.settings || {};
+  return { accounts, tx, bills, cats, currency: cur, first: txs.reduce((m, t) => !m || t.date < m ? t.date : m, null),
+    weekLimit: num(st.weekLimit) > 0 ? num(st.weekLimit) : 0, weekBills: items.some(i => i.type === "bill" && i.spread && !i.deletedOn) };
 }
 function sheetPockets(){
   ui.sheet = "pockets"; ui.pk = null;
@@ -1633,6 +1722,7 @@ function readPockets(text){
     <p class="muted small">This is what comes in. Pockets stays as it is.${again ? " What came from Pockets last time is replaced with this." : ""}${state.settings.demo ? " The example data goes." : ""}</p>
     <div>${r.accounts.map(a => `<div class="row"><span class="av">${ACCT[a.type].icon}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
       <div class="row"><span class="main"><b>Together</b></span><span class="amt">${esc(fmt(total, r.currency))}</span></div></div>
+    ${r.weekLimit ? `<p class="note">Your weekly limit of ${esc(fmt(r.weekLimit, r.currency, true))} comes across too${r.weekBills ? ", with bills taking a weekly share" : ""}.</p>` : ""}
     <p class="note">${r.tx.length} entries${r.first ? " since " + esc(shortDate(r.first)) : ""} · ${r.bills.length} bill${r.bills.length === 1 ? "" : "s"}${r.cats.length ? " · " + r.cats.length + " new categor" + (r.cats.length === 1 ? "y" : "ies") : ""}</p>
     ${r.accounts.some(a => a.type === "cash" && a.id !== "pk-main") ? `<p class="note">Pockets keeps tips apart from your money. Here they're in their own <b>Tip jar</b> account, so they count in your net worth. If that money isn't really there, open the Tip jar and use Set balance.</p>` : ""}
     <button class="btn" data-act="pk-apply">Bring it in</button>
@@ -1653,6 +1743,7 @@ function applyPockets(){
   state.tx = state.tx.filter(t => t.src !== "pockets" && !ids.has(t.id)).concat(r.tx);
   state.bills = state.bills.filter(b => !/^pk-/.test(b.id)).concat(r.bills);
   state.settings.pocketsAt = today();
+  if (r.weekLimit && !num(state.settings.weekLimit)) Object.assign(state.settings, { weekLimit: r.weekLimit, weekStart: 1, weekBills: r.weekBills });
   ui.pk = null;
   save(); closeSheet(); ui.tab = "home"; ui.month = thisMonth(); render(); window.scrollTo(0, 0);
   toast("Brought in " + r.tx.length + " entries from Pockets");
@@ -1667,6 +1758,7 @@ function sheetSettings(){
       <div class="note">Totals, budgets and net worth are shown in it. Each account keeps its own currency.</div></div>
     <button class="row" data-act="rates"><span class="av">💱</span><span class="main"><span class="t" style="display:block">Exchange rates</span><span class="s" style="display:block">${s.ratesAt ? "Updated " + esc(shortDate(s.ratesAt)) : "Using built-in rates"}${s.autoRates ? " · daily" : ""}</span></span></button>
     <button class="row" data-act="cats"><span class="av">🏷️</span><span class="main"><span class="t" style="display:block">Categories & budgets</span><span class="s" style="display:block">Names, icons and monthly limits</span></span></button>
+    <button class="row" data-act="weekly"><span class="av">🗓️</span><span class="main"><span class="t" style="display:block">Weekly limit</span><span class="s" style="display:block">${num(s.weekLimit) ? esc(fmt(s.weekLimit, null, true)) + " a week · starts " + (num(s.weekStart) === 0 ? "Sunday" : "Monday") : "Off"}</span></span></button>
     <button class="row" data-act="pockets"><span class="av">👛</span><span class="main"><span class="t" style="display:block">Bring in from Pockets</span><span class="s" style="display:block">${s.pocketsAt ? "Last brought in " + esc(shortDate(s.pocketsAt)) + " · tap to update" : "Your Pockets money, goals and history"}</span></span></button>
     <button class="row" data-act="shortcut"><span class="av">📲</span><span class="main"><span class="t" style="display:block">Card payments from a Shortcut</span><span class="s" style="display:block">Apple Pay taps land here</span></span></button>
     <div class="field"><span class="flab">Look</span><div class="seg">${[["auto","Match phone"],["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-act="theme:${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
@@ -1929,6 +2021,7 @@ document.addEventListener("click", e => {
     "tx-delete-id": () => deleteTx(arg),
     "acct-new": () => sheetAccount(null, arg || "bank"),
     "acct-type": () => { captureAccount(); ui.f.type = arg; drawAccount(); },
+    "acct-week": () => { captureAccount(); ui.f.noWeek = arg !== "1"; drawAccount(); },
     "card-color": () => { captureAccount(); ui.f.color = arg; drawAccount(); },
     "acct-save": saveAccount,
     "acct-open": () => sheetAccountView(arg),
@@ -1952,6 +2045,11 @@ document.addEventListener("click", e => {
     range: () => { ui.range = arg; render(); },
     hidden: sheetHidden,
     "acct-hide": () => { const a = acct(arg); if (!a) return; a.archived = !a.archived; save(); closeSheet(); render(); toast(a.name + (a.archived ? " hidden" : " is back")); },
+    weekly: sheetWeekly,
+    "week-start": () => { ui.f.lim = val("w-lim"); ui.f.ws = num(arg); drawWeekly(); },
+    "week-bills": () => { ui.f.lim = val("w-lim"); ui.f.wb = arg === "1"; drawWeekly(); },
+    "weekly-save": saveWeekly,
+    "weekly-off": () => { state.settings.weekLimit = 0; save(); closeSheet(); render(); toast("Weekly limit off"); },
     "tx-amt": () => { captureTx(); ui.f.amount = arg; drawTx(); },
     "bill-edit": () => sheetBill(arg),
     "bill-freq": () => { captureBill(); ui.f.freq = arg; drawBill(); },

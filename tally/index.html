@@ -248,15 +248,16 @@ const DEFAULT_CATS = [
    payments that arrive from the Shortcut. What you filed last time under the
    same name wins over these. */
 const CAT_WORDS = [
-  ["c-groceries", /grocer|tesco|lidl|aldi|dunnes|supervalu|\bsv\b|\bspar\b|centra|londis|market|halal|\bmilk\b|bread|eggs/],
-  ["c-eating", /lunch|dinner|breakfast|brunch|biryani|pizza|burger|kebab|chicken|deliveroo|just ?eat|uber ?eats|restaurant|takeaway|mcdonald|\bkfc\b|subway|dhc|abrakebabra|food/],
+  ["c-gifts", /nayapay|easypaisa|jazzcash|western union|moneygram|remitly|\bremit/],
+  ["c-groceries", /grocer|tesco|lidl|aldi|dunnes|supervalu|\bsv\b|\bspar\b|centra|londis|market|halal|\bmilk\b|bread|eggs|\bmeat\b|vegetable|\bveg\b|fruit|\brice\b|flour/],
+  ["c-eating", /lunch|dinner|breakfast|brunch|biryani|pizza|burger|kebab|chicken|deliveroo|just ?eat|uber ?eats|restaurant|takeaway|mcdonald|\bkfc\b|subway|dhc|abrakebabra|food|\bcokes?\b|pepsi|snack/],
   ["c-coffee", /coffee|starbucks|costa|insomnia|caf[eé]|latte|cappuccino|\btea\b/],
   ["c-transport", /\bbus\b|train|rail|taxi|uber|bolt|leap|luas|expressway|bus eireann|fuel|petrol|diesel|parking|tfi|transport/],
   ["c-housing", /rent|hostel|hotel|airbnb|jacobs|\broom\b|locker/],
-  ["c-bills", /phone|vodafone|three|\beir\b|internet|broadband|electric|gas bill|water bill|top ?up/],
-  ["c-shopping", /amazon|clothes|shoes|penneys|primark|zara|h&m|shopping|usb|charger|cable|electronics/],
-  ["c-fun", /netflix|spotify|playstation|\bpsn\b|game|cinema|movie|steam|xbox|disney|youtube/],
-  ["c-health", /pharmacy|chemist|doctor|\bgp\b|gym|medicine|boots|dentist/],
+  ["c-bills", /phone|vodafone|three|\beir\b|internet|broadband|electric|gas bill|water bill|top ?up|claude|chatgpt|openai|icloud|subscription|an ?post\b/],
+  ["c-shopping", /amazon|clothes|shoes|penneys|primark|zara|h&m|shopping|usb|charger|chager|cable|electronics|umbrella|\block\b|shampoo|toiletr/],
+  ["c-fun", /netflix|spotify|playstation|\bpsn\b|ps ?plus|\bgta\b|game|cinema|movie|steam|xbox|disney|youtube|claw|funhub|arcade|\btoys?\b|bowling|concert/],
+  ["c-health", /pharmacy|chemist|doctor|\bgp\b|gym|medicine|boots|dentist|haircut|barber|salon|optician|glasses|eye test/],
   ["c-travel", /flight|ryanair|aer lingus|booking\.com|trip|holiday|visa fee/],
   ["c-gifts", /gift|present|charity|sadaq|sadq|sadkah|zakat|donat|remit/],
   ["c-education", /book|course|tuition|college|exam|print|stationery|theory test/],
@@ -643,7 +644,7 @@ function matchCategory(text, want){
     const past = state.tx.filter(t => (t.note || "").toLowerCase().trim() === p && t.categoryId && (cat(t.categoryId) || {}).kind === want)
       .sort((a, z) => a.date < z.date ? 1 : -1)[0];
     if (past) return past.categoryId;
-    const named = state.categories.find(c => c.kind === want && p.includes(c.name.toLowerCase()));
+    const named = state.categories.find(c => c.kind === want && c.name.trim().length > 2 && new RegExp("(^|[^\\p{L}])" + reEsc(c.name.toLowerCase()) + "($|[^\\p{L}])", "u").test(p));
     if (named) return named.id;
     const hit = CAT_WORDS.find(([id, re]) => re.test(p) && (cat(id) || {}).kind === want);
     if (hit) return hit[0];
@@ -898,11 +899,14 @@ function txListHTML(mk){
     if (!found.length) return h + `<div class="card"><div class="empty">Nothing matches “${esc(ui.q.trim())}”.</div></div>`;
     return h + groupedRows(found.slice(0, 300)) + (found.length > 300 ? `<div class="note" style="text-align:center">Showing the latest 300.</div>` : "");
   }
-  const list = monthTx(mk).filter(t => !ui.day || t.date === ui.day).sort(byDateDesc);
+  const all = monthTx(mk).filter(t => !ui.day || t.date === ui.day).sort(byDateDesc);
+  const moves = all.filter(t => t.kind === "transfer").length;
+  const list = ui.showTr ? all : all.filter(t => t.kind !== "transfer");
+  const more = moves ? `<button class="link small" data-act="show-tr" style="display:block;margin:14px auto 0">${ui.showTr ? "Hide" : "Show"} ${moves} transfer${moves === 1 ? "" : "s"} between your accounts</button>` : "";
   let h = `<div class="sec"><h2>${ui.day ? esc(shortDate(ui.day)) : "Transactions"}</h2><span class="small muted">${list.length}</span></div>`;
-  if (!list.length) return h + `<div class="card"><div class="empty">Nothing recorded${ui.day ? " that day" : " this month"}.</div></div>`;
-  if (ui.day) return h + `<div class="card" style="padding-top:6px;padding-bottom:6px">${list.map(txRow).join("")}</div>`;
-  return h + groupedRows(list);
+  if (!list.length) return h + `<div class="card"><div class="empty">Nothing ${moves ? "spent or earned" : "recorded"}${ui.day ? " that day" : " this month"}.</div></div>` + more;
+  if (ui.day) return h + `<div class="card" style="padding-top:6px;padding-bottom:6px">${list.map(txRow).join("")}</div>` + more;
+  return h + groupedRows(list) + more;
 }
 /* Six months side by side: spent and came in, or one category's spending. */
 function trendHTML(mk, catId){
@@ -1624,9 +1628,9 @@ function pocketsConvert(d){
   txs.forEach(t => { const l = String(t.label || "").trim().toLowerCase(); if (l) counts[t.kind + "|" + l] = (counts[t.kind + "|" + l] || 0) + 1; });
   const cats = [];
   const catFor = (label, note, kind) => {
-    const want = kind === "income" ? "income" : "expense", l = String(label || "").trim(), key = l.toLowerCase();
+    const want = kind === "income" ? "income" : "expense", l = /^other$/i.test(String(label || "").trim()) ? "" : String(label || "").trim(), key = l.toLowerCase();
     const known = id => { const c = cat(id) || cats.find(x => x.id === id); return c && c.kind === want ? id : null; };
-    if (key && PK_LABELS[key] && known(PK_LABELS[key])) return PK_LABELS[key];
+    if (key && PK_LABELS[key] && known(PK_LABELS[key]) && !/^c-other/.test(PK_LABELS[key])) return PK_LABELS[key];
     const named = key && (state.categories.concat(cats)).find(c => c.kind === want && c.name.toLowerCase() === key);
     if (named) return named.id;
     const m = matchCategory((l + " " + (note || "")).trim(), want);
@@ -1696,7 +1700,7 @@ function pocketsConvert(d){
   accounts.forEach(a => a.preview = r2(bal[a.id]));
   const st = d.settings || {};
   return { accounts, tx, bills, cats, currency: cur, first: txs.reduce((m, t) => !m || t.date < m ? t.date : m, null),
-    weekLimit: num(st.weekLimit) > 0 ? num(st.weekLimit) : 0, weekBills: items.some(i => i.type === "bill" && i.spread && !i.deletedOn) };
+    relay: relayTopic(st.relay), weekLimit: num(st.weekLimit) > 0 ? num(st.weekLimit) : 0, weekBills: items.some(i => i.type === "bill" && i.spread && !i.deletedOn) };
 }
 function sheetPockets(){
   ui.sheet = "pockets"; ui.pk = null;
@@ -1722,6 +1726,7 @@ function readPockets(text){
     <p class="muted small">This is what comes in. Pockets stays as it is.${again ? " What came from Pockets last time is replaced with this." : ""}${state.settings.demo ? " The example data goes." : ""}</p>
     <div>${r.accounts.map(a => `<div class="row"><span class="av">${ACCT[a.type].icon}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
       <div class="row"><span class="main"><b>Together</b></span><span class="amt">${esc(fmt(total, r.currency))}</span></div></div>
+    ${r.relay ? `<p class="note">Card payments your Shortcut sends to Pockets will come into Tally too.</p>` : ""}
     ${r.weekLimit ? `<p class="note">Your weekly limit of ${esc(fmt(r.weekLimit, r.currency, true))} comes across too${r.weekBills ? ", with bills taking a weekly share" : ""}.</p>` : ""}
     <p class="note">${r.tx.length} entries${r.first ? " since " + esc(shortDate(r.first)) : ""} · ${r.bills.length} bill${r.bills.length === 1 ? "" : "s"}${r.cats.length ? " · " + r.cats.length + " new categor" + (r.cats.length === 1 ? "y" : "ies") : ""}</p>
     ${r.accounts.some(a => a.type === "cash" && a.id !== "pk-main") ? `<p class="note">Pockets keeps tips apart from your money. Here they're in their own <b>Tip jar</b> account, so they count in your net worth. If that money isn't really there, open the Tip jar and use Set balance.</p>` : ""}
@@ -1743,6 +1748,7 @@ function applyPockets(){
   state.tx = state.tx.filter(t => t.src !== "pockets" && !ids.has(t.id)).concat(r.tx);
   state.bills = state.bills.filter(b => !/^pk-/.test(b.id)).concat(r.bills);
   state.settings.pocketsAt = today();
+  if (r.relay && !state.settings.relay) state.settings.relay = r.relay;
   if (r.weekLimit && !num(state.settings.weekLimit)) Object.assign(state.settings, { weekLimit: r.weekLimit, weekStart: 1, weekBills: r.weekBills });
   ui.pk = null;
   save(); closeSheet(); ui.tab = "home"; ui.month = thisMonth(); render(); window.scrollTo(0, 0);
@@ -1816,6 +1822,14 @@ function sheetShortcut(){
   openSheet("Card payments", `
     <p class="muted small">An iPhone Shortcut can note every Apple Pay tap and copy it. Tap Paste here and each payment is added — filed by the shop, skipped if it's already in.</p>
     <div class="field"><label for="s-pay">Payments go to</label><select class="input" id="s-pay" data-change="payacct"><option value="">The first bank account</option>${acctOptions(state.settings.payAccount)}</select></div>
+    <div class="card" style="background:var(--card2);box-shadow:none">
+      <div class="lab">Collect automatically</div>
+      ${state.settings.relay ? `<p class="small" style="margin-top:6px"><b class="up">On.</b> Each time you open Tally it collects new payments from your private address — the same one Pockets uses.</p>
+        <p class="note" style="word-break:break-all;font-family:ui-monospace,Menlo,monospace">${esc(RELAY_HOST + state.settings.relay)}</p>
+        <div class="btns"><button class="btn sm" data-act="relay-check">Check now</button><button class="btn sm ghost" data-act="relay-off">Stop</button></div>`
+      : `<p class="small muted" style="margin-top:6px">If Pockets already collects your card payments, Tally can collect from the same private address. In Pockets: Settings → Card payments → copy the address, then paste it here.</p>
+        <div class="quick" style="margin-top:8px"><input id="s-relay" placeholder="https://ntfy.sh/pockets-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" data-act="relay-on">Use it</button></div>`}
+    </div>
     <button class="btn" data-act="paste">Paste card payments</button>
     <div class="sec"><h2>Setting up the Shortcut</h2></div>
     <ol class="note" style="padding-left:18px;line-height:1.6">
@@ -1888,6 +1902,33 @@ function doPaste(){
   const fail = () => toast("Couldn't read the clipboard — paste into the box below");
   if (!navigator.clipboard || !navigator.clipboard.readText) return fail();
   navigator.clipboard.readText().then(text => { const r = importPayments(text); render(); toast(sayImport(r)); if (r.added) closeSheet(); }).catch(fail);
+}
+
+/* ---------- collecting card payments automatically ----------
+   The Shortcut sends each payment to a private ntfy.sh address. Tally only
+   reads it — the same address Pockets reads — and adds lines it hasn't
+   seen. The service keeps messages for about half a day, so payments made
+   while Tally is closed still arrive when it's opened. */
+const RELAY_HOST = "https://ntfy.sh/";
+let relayBusy = false, relayAt = 0;
+function relayTopic(text){
+  const t = String(text || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/[/?#].*$/, "");
+  return /^[A-Za-z0-9_-]{8,64}$/.test(t) ? t : null;
+}
+function pollRelay(force){
+  if (!state || !state.settings.relay || relayBusy) return;
+  if (!force && Date.now() - relayAt < 15000) return;
+  relayBusy = true; relayAt = Date.now();
+  fetch(RELAY_HOST + state.settings.relay + "/json?poll=1&since=all", { cache:"no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(body => {
+      const text = body.split("\n").map(l => { try { const m = JSON.parse(l); return m && m.event === "message" ? String(m.message || "") : ""; } catch (e) { return ""; } }).filter(Boolean).join("\n");
+      const res = importPayments(text);
+      if (res.added) { render(); toast(sayImport(res)); }
+      else if (force) toast(res.lines ? sayImport(res) : "Nothing new waiting");
+    })
+    .catch(() => { if (force) toast("Couldn't check — no signal?"); })
+    .then(() => { relayBusy = false; });
 }
 
 /* ---------- backup ---------- */
@@ -2050,6 +2091,7 @@ document.addEventListener("click", e => {
     "week-bills": () => { ui.f.lim = val("w-lim"); ui.f.wb = arg === "1"; drawWeekly(); },
     "weekly-save": saveWeekly,
     "weekly-off": () => { state.settings.weekLimit = 0; save(); closeSheet(); render(); toast("Weekly limit off"); },
+    "show-tr": () => { ui.showTr = !ui.showTr; const box = $("#txlist"); if (box) box.innerHTML = txListHTML(ui.month); },
     "tx-amt": () => { captureTx(); ui.f.amount = arg; drawTx(); },
     "bill-edit": () => sheetBill(arg),
     "bill-freq": () => { captureBill(); ui.f.freq = arg; drawBill(); },
@@ -2077,6 +2119,9 @@ document.addEventListener("click", e => {
     autorates: () => { state.settings.autoRates = arg === "1"; save(); sheetRates(); if (arg === "1") fetchRates(true); },
     shortcut: sheetShortcut,
     paste: doPaste,
+    "relay-on": () => { const t = relayTopic(val("s-relay")); if (!t) return toast("That doesn't look like the address from Pockets"); state.settings.relay = t; save(); sheetShortcut(); pollRelay(true); },
+    "relay-off": () => { state.settings.relay = ""; save(); sheetShortcut(); toast("Stopped — Paste still works"); },
+    "relay-check": () => pollRelay(true),
     "paste-text": () => { const r = importPayments(val("s-paste")); render(); toast(sayImport(r)); if (r.added) closeSheet(); },
     backup, csv,
     restore: sheetRestore,
@@ -2159,6 +2204,9 @@ state = load();
 render();
 runHash();
 fetchRates(false);
+pollRelay(false);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { pollRelay(false); fetchRates(false); if (ui.lastDay !== today()) { ui.lastDay = today(); render(); } } });
+ui.lastDay = today();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>

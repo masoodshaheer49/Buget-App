@@ -7,7 +7,7 @@
  * Note that this only caches the app shell. Your budget data never touches
  * the cache or the network — it lives in localStorage on the device.
  */
-const VERSION = "pockets-v28";
+const VERSION = "pockets-v29";
 const SHELL = [
   "./",
   "./index.html",
@@ -41,6 +41,8 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Tally lives under /tally/ with its own worker; leave it alone.
+  if (url.pathname.includes("/tally/")) return;
 
   const isPage = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html");
 

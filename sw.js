@@ -7,7 +7,7 @@
  * Note that this only caches the app shell. Your budget data never touches
  * the cache or the network — it lives in localStorage on the device.
  */
-const VERSION = "pockets-v27";
+const VERSION = "pockets-v28";
 const SHELL = [
   "./",
   "./index.html",
@@ -29,7 +29,8 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      // Only Pockets' own old caches: Tally shares this site and keeps its own.
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("pockets-") && k !== VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

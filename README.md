@@ -659,3 +659,11 @@ A few things worth knowing if you change the code:
 - Amounts are parsed leniently (`parseAmount`), so `1.234,56`, `1234.56` and
   `€12` all work.
 - Bumping `VERSION` in `sw.js` forces phones to pick up a new cache.
+
+## Tally (a separate app)
+
+`tally/` holds a second, separate money app: accounts, credit cards, budgets,
+bills, net worth and a portfolio in any currency. It has its own address
+(https://masoodshaheer49.github.io/Buget-App/tally/), its own home-screen icon,
+its own saved data and its own offline cache, so it never touches Pockets. See
+[tally/README.md](tally/README.md).

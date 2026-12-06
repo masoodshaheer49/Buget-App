@@ -732,6 +732,7 @@ function render(){
   $("#sub").textContent = ui.tab === "home" && (state.accounts.length || state.tx.length) ? new Date().toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long" }) : "";
   const fn = { home:viewHome, spending:viewSpending, budgets:viewBudgets, bills:viewBills, wallet:viewWallet }[ui.tab];
   view.innerHTML = fn(nw);
+  $("#fab").hidden = !state.accounts.length && !state.tx.length;
 }
 function monthNav(){
   const atNow = ui.month >= thisMonth();
@@ -756,7 +757,7 @@ const byDateDesc = (a, z) => a.date < z.date ? 1 : a.date > z.date ? -1 : (a.id 
 /* ---------- Home ---------- */
 function viewHome(nw){
   if (!state.accounts.length && !state.tx.length) {
-    return `<div class="card hero">
+    return `${navigator.standalone === false ? `<div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="av">📲</span><span class="small" style="flex:1;color:var(--ink2)"><b style="display:block;color:var(--ink);font-size:15px;margin-bottom:2px">Add it to your Home Screen first</b>Tap Share, then Add to Home Screen, and set Tally up from that icon. On iPhone the Home Screen app keeps its own data, apart from Safari.</span></div>` : ""}<div class="card hero">
       <img src="icons/icon-192.png" alt="" width="72" height="72" style="border-radius:18px;display:block;margin:0 auto 14px">
       <h2>Money in one place</h2>
       <p>Your accounts, cards, budgets, bills and net worth, in any currency. It takes a minute to set up, and nothing leaves your phone.</p>

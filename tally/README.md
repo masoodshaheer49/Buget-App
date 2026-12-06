@@ -4,8 +4,9 @@ Money in one place: accounts, credit cards, budgets, bills, net worth and a
 portfolio, in any currency. A home-screen web app, separate from Pockets.
 
 **Open it:** https://masoodshaheer49.github.io/Buget-App/tally/
-In Safari tap Share → Add to Home Screen. It gets its own icon and keeps its
-own data, apart from Pockets.
+In Safari tap Share → Add to Home Screen **first**, then open Tally from that
+icon and set it up there: on iPhone a Home Screen app keeps its own data,
+apart from Safari (and apart from Pockets).
 
 ## Getting started
 

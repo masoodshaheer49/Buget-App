@@ -270,6 +270,8 @@ textarea.input{min-height:110px;font-size:16px;font-family:ui-monospace,Menlo,mo
 .scard .st{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.38);font-size:14px;font-weight:600}
 .scard .st.bad{background:#fff;color:#d70015}
 /* a ring around a category's icon */
+.gly{width:22px;height:22px;display:block}
+.chip .gly{width:18px;height:18px;display:inline-block;vertical-align:-4px}
 .cring{position:relative;width:48px;height:48px;flex:none;display:grid;place-items:center;font-size:20px}
 .cring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .cring .tr{fill:none;stroke:var(--track);stroke-width:4}
@@ -357,9 +359,21 @@ const NAME_ICONS = [
   [/bike|cycle/i, "🚲"], [/game|ps5|playstation|xbox|console/i, "🎮"], [/cloth|shoes|fashion/i, "👕"], [/baby|kid|child/i, "🍼"],
   [/pet\b|dog|cat\b/i, "🐾"], [/invest|stock|shares/i, "📈"], [/pension|retire/i, "🏖️"], [/tip/i, "🫙"], [/gold/i, "🪙"]
 ];
-const ACCT_ICONS = ["💰","🎓","🛟","✈️","💝","🤲","🕋","🏠","🚗","🎁","💻","📱","💍","🩺","🎯","⭐","🏦","💶","🫙","📈","🪙"];
+const ACCT_ICONS = ["🎓","🛟","✈️","💝","🤲","🕋","🏠","🚗","🎁","💻","📱","💍","🩺","🎯","⭐","🏦","💶","🫙","📈","🪙"];
 const guessIcon = a => { if (!["savings","asset","cash"].includes(a.type)) return null; const m = NAME_ICONS.find(([re]) => re.test(a.name || "")); return m ? m[1] : null; };
-const acctIcon = a => (a && a.icon) || guessIcon(a || {}) || ACCT[(a && a.type) || "bank"].icon;
+/* Plain accounts get a drawn icon, white on the card, rather than an emoji. */
+const GLYPH = {
+  bank:'<path d="M3.5 9.5 12 4.5l8.5 5M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3.5 20h17"/>',
+  cash:'<rect x="2.5" y="6.5" width="19" height="11" rx="2.2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  savings:'<ellipse cx="12" cy="6.8" rx="6.5" ry="2.6"/><path d="M5.5 6.8v5.1c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6V6.8M5.5 11.9V17c0 1.4 2.9 2.6 6.5 2.6s6.5-1.2 6.5-2.6v-5.1"/>',
+  card:'<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
+  asset:'<path d="M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.2v-5.5H9.2V20H5a1 1 0 0 1-1-1z"/>',
+  loan:'<path d="M6.5 3.5h7.5l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20V4a.5.5 0 0 1 .5-.5z"/><path d="M14 3.5V8h4M9.5 16.5l5-5"/><circle cx="10" cy="12" r=".8"/><circle cx="14" cy="16" r=".8"/>'
+};
+const glyph = type => `<svg class="gly" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[type] || GLYPH.bank}</svg>`;
+/* "-" means the plain drawn icon, even where the name would suggest one. */
+const acctEmoji = a => !a || a.icon === "-" ? null : a.icon || guessIcon(a) || null;
+const acctIconHTML = a => acctEmoji(a) ? esc(acctEmoji(a)) : glyph(a && a.type);
 const HOLD = { stock:{ label:"Stocks", icon:"📈" }, fund:{ label:"Funds", icon:"🧺" }, crypto:{ label:"Crypto", icon:"🪙" }, other:{ label:"Other", icon:"💠" } };
 const CARD_COLORS = ["midnight","ocean","forest","sunset","plum","gold","rose","steel"];
 const DEFAULT_CATS = [
@@ -733,6 +747,122 @@ function monthlyCost(b){
 }
 
 /* ============================================================
+   Salary: what each pay gives the savings, and the week's pay
+   ============================================================ */
+/* As in Pockets, a savings account can take its share of a salary the moment
+   it lands: Tuition €100 from every pay, Mother €37.50. Without it the money
+   sits in the bank looking spendable until you remember to move it.
+
+   "Each month" takes from the first pay of a month that has room, and from
+   the next one if that was short; money you moved in yourself that month
+   counts, so a month already covered isn't taken twice. A percentage is a
+   share of what's left over, so with a weekly limit it never takes the pay
+   below the week's living. Fixed amounts come out first and percentages
+   share what's left, so a promise like Mother's is always kept. Nothing
+   takes more than the pay, nor past what an account should stop at.
+
+   The moves are ordinary transfers marked as the pay's, so deleting or
+   changing the pay takes them with it. Only pay recorded in Tally is cut:
+   pay brought in from Pockets already has its cuts. */
+const isPay = t => !!t && t.kind === "income" && t.categoryId === "c-salary";
+const conv = (amount, from, to) => from === to ? r2(num(amount)) : r2(num(amount) * rate(from) / rate(to));
+function payCutsFor(pay){
+  const from = acct(pay.accountId);
+  if (!from || from.type === "savings") return [];
+  const bal = balances(), wl = num(state.settings.weekLimit), mk = mkey(pay.date);
+  let room = r2(num(pay.amount));
+  const out = [];
+  const takers = activeAccounts().filter(a => a.type === "savings" && num(a.cut) > 0 && a.id !== from.id);
+  takers.filter(a => a.cutKind !== "percent").concat(takers.filter(a => a.cutKind === "percent")).forEach(a => {
+    if (room <= 0.005) return;
+    let want;
+    if (a.cutKind === "percent") {
+      want = r2(num(pay.amount) * clamp(num(a.cut), 0, 100) / 100);
+      if (wl) want = Math.min(want, Math.max(0, r2(room - conv(wl, main(), from.currency))));
+    } else {
+      want = conv(a.cut, a.currency, from.currency);
+      if (a.cutPer === "month") {
+        const already = state.tx.reduce((s, t) => t.kind === "transfer" && t.toAccountId === a.id && mkey(t.date) === mk ? s + conv(t.toAmount != null ? t.toAmount : t.amount, a.currency, from.currency) : s, 0);
+        want = Math.max(0, r2(want - already));
+      }
+    }
+    if (num(a.target) > 0) want = Math.min(want, Math.max(0, conv(num(a.target) - (bal[a.id] || 0), a.currency, from.currency)));
+    const amt = r2(Math.min(want, room));
+    if (amt <= 0.005) return;
+    room = r2(room - amt);
+    out.push({ acct: a, amount: amt });
+  });
+  return out;
+}
+function applyPayCuts(pay){
+  state.tx = state.tx.filter(t => t.cutOf !== pay.id);
+  if (!isPay(pay) || pay.src === "pockets") return [];
+  const from = acct(pay.accountId), cuts = payCutsFor(pay);
+  cuts.forEach(c => {
+    const id = "pc-" + pay.id + "-" + c.acct.id;
+    if (state.tombs[id] || state.tx.some(t => t.id === id)) return;
+    state.tx.push({ id, kind:"transfer", amount: c.amount, accountId: pay.accountId, toAccountId: c.acct.id,
+      toAmount: c.acct.currency !== from.currency ? conv(c.amount, from.currency, c.acct.currency) : null,
+      date: pay.date, note: "From pay to " + c.acct.name, categoryId:null, billId:null, billDate:null, cutOf: pay.id });
+  });
+  return cuts;
+}
+const cutWords = (cuts, cur) => cuts.length ? " · " + cuts.map(c => fmt(c.amount, cur) + " to " + c.acct.name).join(", ") : "";
+/* A pay's cuts: the ones Tally made, or — brought in from Pockets before
+   they were marked — the "From pay to …" moves made with it. */
+function cutsOf(pay){
+  return state.tx.filter(t => t.kind === "transfer" && (t.cutOf === pay.id || (!t.cutOf && t.date === pay.date && t.accountId === pay.accountId
+    && /^From pay to /i.test(t.note || "") && (acct(t.toAccountId) || {}).type === "savings")));
+}
+const dayMon = iso => parseISO(iso).toLocaleDateString(undefined, { day:"numeric", month:"short" });
+const weekRange = (from, to) => dayMon(from) + " – " + dayMon(to);
+/* Salary by week: what landed, what went to savings, what was kept. Paid a
+   week late, the money landing this week is last week's pay. */
+function payWeek(back){
+  const from = addDays(weekStartOf(today()), -7 * back), to = addDays(from, 6);
+  const rows = state.tx.filter(t => isPay(t) && t.date >= from && t.date <= to).sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : 0).map(p => {
+    const cuts = cutsOf(p), cur = curOf(p.accountId);
+    return { pay: p, cuts, cur, kept: r2(num(p.amount) - cuts.reduce((s, c) => s + num(c.amount), 0)) };
+  });
+  return { back, from, to, rows, total: r2(rows.reduce((s, r) => s + toMain(r.pay.amount, r.cur), 0)), kept: r2(rows.reduce((s, r) => s + toMain(r.kept, r.cur), 0)) };
+}
+const lastPay = () => state.tx.filter(isPay).sort(byDateDesc)[0] || null;
+const weekTitle = b => b === 0 ? "This week" : b === 1 ? "Last week" : null;
+function payCardHTML(w, compact){
+  const late = !!state.settings.payLate, title = weekTitle(w.back);
+  let h = `<div class="card"><div class="split" style="margin-top:0;align-items:baseline"><div class="lab">${title ? "Salary " + title.toLowerCase() : "Salary"}</div><span class="small muted">${esc(weekRange(w.from, w.to))}</span></div>`;
+  if (!w.rows.length) {
+    const last = lastPay();
+    return h + `<div class="mid" style="margin-top:4px">${w.back === 0 ? "Not in yet" : "None"}</div>` + (w.back === 0 ? `<div class="small muted" style="margin-top:2px">${last ? "Last: +" + esc(fmt(last.amount, curOf(last.accountId))) + " on " + esc(shortDate(last.date)) : "Add it with + → Came in → Salary."}</div>` : "") + `</div>`;
+  }
+  h += `<div class="big up">+${esc(fmt(w.total))}</div>`;
+  if (late) h += `<div class="small muted" style="margin-top:2px">Pay for ${esc(weekRange(addDays(w.from, -7), addDays(w.from, -1)))} — it comes a week late</div>`;
+  h += `<div class="hrule"></div>`;
+  w.rows.forEach(r => {
+    h += `<div class="kv"><span>${esc(shortDate(r.pay.date))}${r.pay.note && !/^salary$/i.test(r.pay.note) ? " · " + esc(r.pay.note) : ""}</span><b class="up">+${esc(fmt(r.pay.amount, r.cur))}</b></div>`;
+    r.cuts.forEach(c => { const a = acct(c.toAccountId); h += `<div class="kv" style="padding-left:14px"><span>→ ${a ? esc((acctEmoji(a) ? acctEmoji(a) + " " : "") + a.name) : "Savings"}</span><b>−${esc(fmt(c.amount, r.cur))}</b></div>`; });
+  });
+  h += `<div class="hrule"></div><div class="kv"><span>Kept to spend</span><b>${esc(fmt(w.kept))}</b></div></div>`;
+  return h;
+}
+function payLine(){
+  const w = payWeek(0), last = lastPay();
+  if (!last && !state.accounts.some(a => num(a.cut) > 0)) return "";
+  return `<button class="linecard" data-act="pay-sheet"><span class="av" style="background:${tint("#30d158", .22)}">💼</span><span class="main">${w.rows.length ? "Salary this week" : "Salary"}</span><b class="${w.rows.length ? "up" : "muted"}">${w.rows.length ? "+" + esc(fmt(w.total)) : last ? "Last " + esc(dayMon(last.date)) : "Not in yet"}</b>${ICON.chev}</button>`;
+}
+function sheetPay(){
+  ui.sheet = "pay";
+  const rules = activeAccounts().filter(a => a.type === "savings" && num(a.cut) > 0);
+  let h = `<div class="field" style="margin-top:0"><span class="flab">Your salary comes</span><div class="seg"><button type="button" data-act="pay-late:0" aria-pressed="${!state.settings.payLate}">For the same week</button><button type="button" data-act="pay-late:1" aria-pressed="${!!state.settings.payLate}">A week late</button></div></div>`;
+  h += `<div class="sec" style="margin-top:18px"><h2>Taken from each pay</h2></div>`;
+  h += rules.length ? `<div class="card" style="background:var(--card2);padding-top:4px;padding-bottom:4px">${rules.map(a => `<button class="row" data-act="acct-edit:${esc(a.id)}"><span class="av" style="background:${tint(acctColor(a), .25)}">${acctIconHTML(a)}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${a.cutKind === "percent" ? esc(String(num(a.cut))) + "% of each pay" : esc(fmt(a.cut, a.currency)) + (a.cutPer === "month" ? " a month" : " from every pay")}${num(a.target) > 0 ? " · until it holds " + esc(fmt(a.target, a.currency, true)) : ""}</span></span>${ICON.chev}</button>`).join("")}</div>`
+    : `<div class="note">Nothing yet. Open a savings account → Edit → <b>From each salary</b>, and salary moves money there by itself as it lands.</div>`;
+  h += `<div class="sec" style="margin-top:18px"><h2>Week by week</h2></div>`;
+  for (let k = 0; k < 8; k++) h += payCardHTML(payWeek(k));
+  openSheet("Salary", h);
+}
+
+/* ============================================================
    Cards
    ============================================================ */
 function cardInfo(a, bal){
@@ -914,6 +1044,7 @@ function viewHome(nw){
       <div class="small sub" style="margin-top:6px">${esc(fmt(b.used))} spent · ${esc(fmt(b.total, null, true))} budget</div></div>`;
   else h += `<div class="card tile-w" data-act="tab:spending" style="cursor:pointer"><div class="lab">Spent in ${esc(monthName(mk))}</div>
       <div class="big">${esc(fmt(spent))}</div><div class="small sub" style="margin-top:6px">${esc(fmt(r2(monthTx(mk).reduce((a, t) => a + incomeMain(t), 0))))} came in</div></div>`;
+  h += payLine();
   h += `<div class="card" data-act="tab:wallet" style="cursor:pointer">
     <div class="lab">Net worth</div>
     <div class="big">${esc(fmt(nw.total))}</div>
@@ -1183,6 +1314,7 @@ function viewBudgets(){
   const mk = ui.month, b = budgetFor(mk), w = weekInfo(), wk = w && mk === thisMonth();
   let h = monthNav();
   if (wk) h += weekCardHTML(w);
+  if (mk === thisMonth() && (lastPay() || state.accounts.some(a => num(a.cut) > 0))) h += `<div data-act="pay-sheet" style="cursor:pointer">${payCardHTML(payWeek(0))}</div>`;
   h += monthBudgetsHTML(mk, b, wk);
   if (!w) h += `<div class="card" style="display:flex;align-items:center;gap:12px"><span class="av">🗓️</span><span style="flex:1;min-width:0"><b style="display:block">Live on a weekly amount?</b><span class="small muted">Set a weekly limit and see what's left each week.</span></span><button class="btn sm" data-act="weekly">Set</button></div>`;
   return h;
@@ -1363,12 +1495,12 @@ const COLOR_HEX = { ocean:"#2563eb", forest:"#047857", sunset:"#f97316", plum:"#
 const acctColor = a => COLOR_HEX[a.color] || ACCT_TINT[a.type] || "#3e63dd";
 function acctCard(a, v){
   const sub = ACCT[a.type].label + (a.currency !== main() ? " · " + fmt(toMain(v, a.currency)) : "");
-  return `<button class="scard" style="--col:${esc(acctColor(a))}" data-act="acct-open:${esc(a.id)}"><span class="ic">${esc(acctIcon(a))}</span>
+  return `<button class="scard" style="--col:${esc(acctColor(a))}" data-act="acct-open:${esc(a.id)}"><span class="ic">${acctIconHTML(a)}</span>
     <span class="main"><span class="nm">${esc(a.name)}</span><span class="sb">${esc(sub)}</span></span>
     <span class="rt"><span class="am">${esc(fmt(v, a.currency))}</span></span></button>`;
 }
 function acctRow(a, v){
-  return `<button class="row" data-act="acct-open:${esc(a.id)}"><span class="av" style="background:${tint(acctColor(a), .25)}">${esc(acctIcon(a))}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}${a.archived ? " · hidden" : ""}${a.currency !== main() ? " · " + esc(fmt(toMain(v, a.currency))) : ""}</span></span><span class="amt ${v < 0 ? "down" : ""}">${esc(fmt(v, a.currency))}</span></button>`;
+  return `<button class="row" data-act="acct-open:${esc(a.id)}"><span class="av" style="background:${tint(acctColor(a), .25)}">${acctIconHTML(a)}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}${a.archived ? " · hidden" : ""}${a.currency !== main() ? " · " + esc(fmt(toMain(v, a.currency))) : ""}</span></span><span class="amt ${v < 0 ? "down" : ""}">${esc(fmt(v, a.currency))}</span></button>`;
 }
 function otherCurrencies(){
   const by = {};
@@ -1441,7 +1573,7 @@ function openSheet(title, body){
 function closeSheet(){ $("#veil").classList.remove("open"); $("#sheet").classList.remove("open"); ui.sheet = null; }
 const val = id => { const el = document.getElementById(id); return el ? el.value : ""; };
 function acctOptions(selected, filter){
-  return activeAccounts().filter(filter || (() => true)).map(a => `<option value="${esc(a.id)}" ${a.id === selected ? "selected" : ""}>${esc(acctIcon(a) + " " + a.name)} (${esc(a.currency)})</option>`).join("");
+  return activeAccounts().filter(filter || (() => true)).map(a => `<option value="${esc(a.id)}" ${a.id === selected ? "selected" : ""}>${esc((acctEmoji(a) ? acctEmoji(a) + " " : "") + a.name)} (${esc(a.currency)})</option>`).join("");
 }
 function confirmSheet(title, text, label, fn){
   ui.confirm = fn;
@@ -1511,19 +1643,24 @@ function saveTx(){
       ? (parseAmount(f.toAmount) || r2(toMain(amount, curOf(f.accountId)) * rate(main()) / rate(curOf(f.toAccountId)))) : null,
     billId: f.billId || null, billDate: f.billDate || null, src: f.src || null
   };
-  const i = state.tx.findIndex(x => x.id === t.id);
-  if (i >= 0 && (state.tx[i].catSet || state.tx[i].categoryId !== t.categoryId)) t.catSet = true;
+  const i = state.tx.findIndex(x => x.id === t.id), old = i >= 0 ? state.tx[i] : null;
+  if (old && (old.catSet || old.categoryId !== t.categoryId)) t.catSet = true;
+  if (old && old.cutOf && t.kind === "transfer" && t.amount === old.amount && t.toAccountId === old.toAccountId) t.cutOf = old.cutOf;
   if (i >= 0) state.tx[i] = t; else state.tx.push(t);
+  let cuts = [];
+  if (isPay(t) && (!old || !isPay(old) || old.amount !== t.amount || old.accountId !== t.accountId || old.date !== t.date)) cuts = applyPayCuts(t);
+  else if (old && isPay(old) && !isPay(t)) state.tx = state.tx.filter(x => x.cutOf !== t.id);
   save(); closeSheet(); render();
-  toast((t.kind === "income" ? "+" : t.kind === "transfer" ? "" : "−") + fmt(amount, curOf(t.accountId)) + (t.note ? " · " + t.note : ""));
+  toast((t.kind === "income" ? "+" : t.kind === "transfer" ? "" : "−") + fmt(amount, curOf(t.accountId)) + (t.note ? " · " + t.note : "") + cutWords(cuts, curOf(t.accountId)));
 }
 function deleteTx(id){
   const t = state.tx.find(x => x.id === id);
   if (!t) return;
-  state.tx = state.tx.filter(x => x.id !== id);
-  state.tombs[id] = Date.now();
+  const cuts = state.tx.filter(x => x.cutOf === id);
+  state.tx = state.tx.filter(x => x.id !== id && x.cutOf !== id);
+  [t].concat(cuts).forEach(x => state.tombs[x.id] = Date.now());
   save(); closeSheet(); render();
-  toast("Deleted", () => { state.tx.push(t); delete state.tombs[id]; save(); render(); });
+  toast(cuts.length ? "Deleted, with what it moved to savings" : "Deleted", () => { state.tx.push(t, ...cuts); [t].concat(cuts).forEach(x => delete state.tombs[x.id]); save(); render(); });
 }
 function quickAdd(text, fromSheet){
   if (!parseQuick(text)) return toast("Add an amount, like: lunch 12.50");
@@ -1535,9 +1672,11 @@ function quickAdd(text, fromSheet){
     return drawTx();
   }
   const t = { id: uid(), kind: q.kind, amount: q.amount, accountId: q.accountId, date: q.date, note: q.note, categoryId: q.categoryId, toAccountId:null, toAmount:null, billId:null, billDate:null };
-  state.tx.push(t); save(); render();
+  state.tx.push(t);
+  const cuts = isPay(t) ? applyPayCuts(t) : [];
+  save(); render();
   const c = cat(t.categoryId);
-  toast((q.kind === "income" ? "+" : "−") + fmt(q.amount, curOf(t.accountId)) + (q.note ? " " + q.note : "") + (c ? " · " + c.name : ""), () => { state.tx = state.tx.filter(x => x.id !== t.id); save(); render(); }, "Undo");
+  toast((q.kind === "income" ? "+" : "−") + fmt(q.amount, curOf(t.accountId)) + (q.note ? " " + q.note : "") + (c ? " · " + c.name : "") + cutWords(cuts, curOf(t.accountId)), () => { state.tx = state.tx.filter(x => x.id !== t.id && x.cutOf !== t.id); save(); render(); }, "Undo");
 }
 /* What the box will record, shown while you type. */
 function quickHint(text){
@@ -1556,21 +1695,23 @@ function sheetAccount(id, type){
   const a = id ? acct(id) : null;
   ui.sheet = "acct";
   ui.f = a ? Object.assign({}, a) : { type: type || "bank", name:"", currency: main(), opening:"", limit:"", statementDay:"", dueDay:"", annualFee:"", points:"", color:"midnight" };
+  ui.f.cutMode = num(ui.f.cut) > 0 ? (ui.f.cutKind === "percent" ? "percent" : "amount") : "off";
   drawAccount();
 }
 function captureAccount(){
   const f = ui.f; if (!f) return;
-  ["name","currency","opening","limit","statementDay","dueDay","annualFee","points","icon"].forEach(k => { const el = document.getElementById("a-" + k); if (el) f[k] = el.value; });
+  ["name","currency","opening","limit","statementDay","dueDay","annualFee","points","cut","target"].forEach(k => { const el = document.getElementById("a-" + k); if (el) f[k] = el.value; });
+  const ic = document.getElementById("a-icon"); if (ic && ic.value !== ic.dataset.shown) f.icon = ic.value;
 }
 function drawAccount(){
   const f = ui.f, isNew = !f.id, debt = ACCT[f.type].debt;
   const bal = isNew ? null : balances()[f.id];
   const balLabel = f.type === "card" ? "Owed on it now" : f.type === "loan" ? "Still owed" : f.type === "asset" ? "What it's worth" : "Balance now";
   openSheet(isNew ? "New " + ACCT[f.type].label.toLowerCase() : "Edit " + ACCT[f.type].label.toLowerCase(), `
-    ${isNew ? `<div class="chips">${Object.keys(ACCT).map(k => `<button type="button" class="chip" data-act="acct-type:${k}" aria-pressed="${f.type === k}">${ACCT[k].icon} ${ACCT[k].label}</button>`).join("")}</div>` : ""}
+    ${isNew ? `<div class="chips">${Object.keys(ACCT).map(k => `<button type="button" class="chip" data-act="acct-type:${k}" aria-pressed="${f.type === k}">${glyph(k)} ${ACCT[k].label}</button>`).join("")}</div>` : ""}
     <div class="field"><label for="a-name">Name</label><input class="input" id="a-name" value="${esc(f.name)}" placeholder="${f.type === "card" ? "Visa Gold" : f.type === "cash" ? "Wallet" : f.type === "asset" ? "Car" : f.type === "loan" ? "Student loan" : "Current account"}" autocomplete="off"></div>
-    <div class="field"><label for="a-icon">Icon</label><div style="display:flex;gap:10px;align-items:center"><input class="input" id="a-icon" value="${esc(f.icon || "")}" placeholder="${esc(guessIcon(f) || ACCT[f.type].icon)}" autocomplete="off" style="width:64px;text-align:center;font-size:22px;padding:6px"><span class="small muted">Tap one, or type any emoji</span></div>
-      <div class="chips" style="margin-top:8px">${ACCT_ICONS.map(e => `<button type="button" class="chip" style="font-size:20px;padding:4px 9px" data-act="acct-icon:${e}" aria-pressed="${acctIcon(f) === e}">${e}</button>`).join("")}</div></div>
+    <div class="field"><label for="a-icon">Icon</label><div style="display:flex;gap:10px;align-items:center"><input class="input" id="a-icon" value="${esc(f.icon && f.icon !== "-" ? f.icon : "")}" data-shown="${esc(f.icon && f.icon !== "-" ? f.icon : "")}" placeholder="${esc(f.icon === "-" ? "" : guessIcon(f) || "")}" autocomplete="off" style="width:64px;text-align:center;font-size:22px;padding:6px"><span class="small muted">Tap one, or type any emoji</span></div>
+      <div class="chips" style="margin-top:8px"><button type="button" class="chip" style="padding:4px 9px;min-height:38px" data-act="acct-icon:-" aria-pressed="${!acctEmoji(f)}" aria-label="Plain icon">${glyph(f.type)}</button>${ACCT_ICONS.map(e => `<button type="button" class="chip" style="font-size:20px;padding:4px 9px" data-act="acct-icon:${e}" aria-pressed="${acctEmoji(f) === e}">${e}</button>`).join("")}</div></div>
     <div class="two">
       <div class="field"><label for="a-currency">Currency</label><select class="input" id="a-currency">${CURRENCIES.map(c => `<option ${c === f.currency ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       ${isNew ? `<div class="field"><label for="a-opening">${balLabel}</label><input class="input num" id="a-opening" inputmode="decimal" value="${esc(f.opening)}" placeholder="0.00"></div>` : `<div class="field"><span class="flab">${balLabel}</span><div class="mid" style="padding:8px 2px">${esc(fmt(debt ? Math.abs(bal) : bal, f.currency))}</div></div>`}
@@ -1582,6 +1723,13 @@ function drawAccount(){
       <div class="field"><label for="a-dueDay">Payment due day</label><input class="input num" id="a-dueDay" inputmode="numeric" value="${esc(f.dueDay || "")}" placeholder="15"></div></div>
       <div class="field"><label for="a-points">Points or miles</label><input class="input num" id="a-points" inputmode="numeric" value="${esc(f.points || "")}" placeholder="0"></div>` : ""}
     <div class="field"><span class="flab">${f.type === "card" ? "Card colour" : "Colour"}</span><div class="swatches">${CARD_COLORS.map(c => `<button type="button" class="swatch g-${c}" data-act="card-color:${c}" aria-pressed="${(f.color || "midnight") === c}" aria-label="${c === "midnight" && f.type !== "card" ? "Usual colour" : c}"${c === "midnight" && f.type !== "card" ? ` style="background:${ACCT_TINT[f.type]}"` : ""}></button>`).join("")}</div></div>
+    ${f.type === "savings" ? `<div class="field"><span class="flab">From each salary</span>
+      <div class="seg">${[["off","Off"],["amount","An amount"],["percent","A percentage"]].map(([k, l]) => `<button type="button" data-act="acct-cutmode:${k}" aria-pressed="${f.cutMode === k}">${l}</button>`).join("")}</div>
+      ${f.cutMode === "amount" ? `<div class="two" style="margin-top:10px"><input class="input num" id="a-cut" inputmode="decimal" value="${esc(num(f.cut) || "")}" placeholder="100.00" aria-label="Amount">
+        <div class="seg">${[["pay","Every pay"],["month","Each month"]].map(([k, l]) => `<button type="button" data-act="acct-cutper:${k}" aria-pressed="${(f.cutPer || "pay") === k}">${l}</button>`).join("")}</div></div>` : ""}
+      ${f.cutMode === "percent" ? `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><input class="input num" id="a-cut" inputmode="decimal" value="${esc(num(f.cut) || "")}" placeholder="30" aria-label="Percent" style="width:110px"><b>% of each pay</b></div>` : ""}
+      ${f.cutMode !== "off" ? `<div class="field" style="margin-top:10px"><label for="a-target">Stop once it holds (optional)</label><input class="input num" id="a-target" inputmode="decimal" value="${esc(num(f.target) || "")}" placeholder="No limit"></div>` : ""}
+      <div class="note">${f.cutMode === "off" ? "Salary can move money here by itself as it lands, like the cuts in Pockets." : f.cutMode === "percent" ? "Taken when salary lands." + (num(state.settings.weekLimit) ? " Never takes your pay below the " + esc(fmt(state.settings.weekLimit, null, true)) + " you live on each week." : "") : (f.cutPer === "month" ? "Taken from the first pay of each month that has room; money you moved here yourself that month counts." : "Taken from every salary as it lands.")} Fixed amounts come out before percentages.</div></div>` : ""}
     ${num(state.settings.weekLimit) && !["asset","loan"].includes(f.type) ? `<div class="field"><span class="flab">Spending from it, in the weekly limit</span><div class="seg"><button type="button" data-act="acct-week:1" aria-pressed="${countsInWeek(f)}">Counts</button><button type="button" data-act="acct-week:0" aria-pressed="${!countsInWeek(f)}">Doesn't count</button></div></div>` : ""}
     ${!isNew ? `<div class="note">To change the balance, use “Set balance” on the account. Earlier transactions stay as they are.</div>` : debt ? `<div class="note">Type what you owe as a positive number.</div>` : ""}
     <button class="btn" data-act="acct-save">${isNew ? "Add it" : "Save"}</button>
@@ -1601,6 +1749,11 @@ function saveAccount(){
     limit: parseAmount(f.limit), statementDay: day(f.statementDay), dueDay: day(f.dueDay),
     annualFee: parseAmount(f.annualFee), points: Math.round(parseAmount(f.points)), color: f.color || "midnight",
     icon: Array.from(String(f.icon || "").trim()).slice(0, 8).join("") || null });
+  /* What a savings account takes from each salary. Left unset (rather than
+     off) until you choose, so bringing Pockets in again can still fill it. */
+  if (f.type === "savings" && (f.cutMode !== "off" || a.cut != null)) {
+    Object.assign(a, { cut: f.cutMode === "off" ? 0 : parseAmount(f.cut), cutKind: f.cutMode === "percent" ? "percent" : "amount", cutPer: f.cutPer === "month" ? "month" : "pay", target: parseAmount(f.target) });
+  }
   if (f.noWeek != null) a.noWeek = !!f.noWeek;
   if (isNew) { const v = parseAmount(f.opening); a.opening = ACCT[f.type].debt ? -Math.abs(v) : v; state.accounts.push(a); }
   save(); closeSheet(); render(); toast(name + " saved");
@@ -1984,7 +2137,7 @@ function sheetSetup(){
     <p class="note" style="margin-top:2px">Tick what you have and type roughly what's in it. You can add more, or change any of this, later.</p>
     ${SETUP_ROWS.map(([k, type, label, name, amtLabel, on]) => `
       <div class="setrow">
-        <label class="setcheck"><input type="checkbox" id="su-${k}-on" ${on ? "checked" : ""}><span class="av">${ACCT[type].icon}</span><b>${esc(label)}</b></label>
+        <label class="setcheck"><input type="checkbox" id="su-${k}-on" ${on ? "checked" : ""}><span class="av">${glyph(type)}</span><b>${esc(label)}</b></label>
         <div class="two"><input class="input" id="su-${k}-name" value="${esc(name)}" placeholder="${k === "bank2" ? "Revolut" : esc(label)}" aria-label="${esc(label)} name" autocomplete="off">
         <input class="input num" id="su-${k}-amt" inputmode="decimal" placeholder="${esc(amtLabel)}" aria-label="${esc(label)}: ${esc(amtLabel)}" data-input="su-check:${k}" autocomplete="off"></div>
         ${type === "card" ? `<input class="input num" id="su-${k}-limit" inputmode="decimal" placeholder="Credit limit" aria-label="Credit limit" data-input="su-check:${k}" style="margin-top:8px" autocomplete="off">` : ""}
@@ -2027,7 +2180,8 @@ function pocketsConvert(d){
   const A = (id, type, name, extra) => Object.assign({ id, type, name, currency: cur, opening:0, limit:0, statementDay:null, dueDay:null, annualFee:0, points:0, color:"midnight" }, extra || {});
   const accounts = [A("pk-main", "bank", "Spending money")], into = {};
   items.forEach(i => {
-    if (i.type === "goal" && i.kind !== "debt" && !i.deletedOn) { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "savings", i.name || "Goal", { archived: !!i.archived })); }
+    if (i.type === "goal" && i.kind !== "debt" && !i.deletedOn) { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "savings", i.name || "Goal", { archived: !!i.archived,
+      cut: num(i.payCut) > 0 ? num(i.payCut) : 0, cutKind: i.payCutKind === "percent" ? "percent" : "amount", cutPer: i.payCutPer === "month" ? "month" : "pay", target: num(i.target) > 0 ? num(i.target) : 0 })); }
     if (i.type === "tips") { into[i.id] = "pk-" + i.id; accounts.push(A("pk-" + i.id, "cash", "Tip jar", { noWeek: true })); }
   });
   const txs = (Array.isArray(d.tx) ? d.tx : []).filter(t => t && t.id && !tomb[t.id] && Number.isFinite(Number(t.amount)) && Number(t.amount) !== 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.date || ""));
@@ -2074,7 +2228,7 @@ function pocketsConvert(d){
       if (into[it.id]) {
         const out = amt > 0;
         tx.push(Object.assign(base, { kind:"transfer", amount: Math.abs(amt), accountId: out ? "pk-main" : into[it.id], toAccountId: out ? into[it.id] : "pk-main",
-          note: note || (out ? "Into " + it.name : "Out of " + it.name) }));
+          note: note || (out ? "Into " + it.name : "Out of " + it.name) }, t.auto && t.pair && out ? { cutOf: "pk-" + t.pair } : {}));
       } else if (it.type === "goal" && it.kind === "debt") {
         tx.push(Object.assign(base, { kind: amt > 0 ? "expense" : "income", amount: Math.abs(amt), accountId: "pk-main",
           categoryId: amt > 0 ? "c-other" : "c-otherin", note: (it.name || "Debt") + (note ? ": " + note : "") }));
@@ -2107,7 +2261,7 @@ function pocketsConvert(d){
   accounts.forEach(a => a.preview = r2(bal[a.id]));
   const st = d.settings || {};
   return { accounts, tx, bills, cats, currency: cur, first: txs.reduce((m, t) => !m || t.date < m ? t.date : m, null),
-    relay: relayTopic(st.relay), weekLimit: num(st.weekLimit) > 0 ? num(st.weekLimit) : 0, weekBills: items.some(i => i.type === "bill" && i.spread && !i.deletedOn) };
+    relay: relayTopic(st.relay), payLate: num(st.payLag) > 0, weekLimit: num(st.weekLimit) > 0 ? num(st.weekLimit) : 0, weekBills: items.some(i => i.type === "bill" && i.spread && !i.deletedOn) };
 }
 function sheetPockets(){
   ui.sheet = "pockets"; ui.pk = null;
@@ -2131,7 +2285,7 @@ function readPockets(text){
   ui.sheet = "pockets";
   openSheet("Bring in from Pockets", `
     <p class="muted small">This is what comes in. Pockets stays as it is.${again ? " What came from Pockets last time is replaced with this." : ""}${state.settings.demo ? " The example data goes." : ""}</p>
-    <div>${r.accounts.map(a => `<div class="row"><span class="av">${esc(acctIcon(a))}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
+    <div>${r.accounts.map(a => `<div class="row"><span class="av">${acctIconHTML(a)}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
       <div class="row"><span class="main"><b>Together</b></span><span class="amt">${esc(fmt(total, r.currency))}</span></div></div>
     ${r.relay ? `<p class="note">Card payments your Shortcut sends to Pockets will come into Tally too.</p>` : ""}
     ${r.weekLimit ? `<p class="note">Your weekly limit of ${esc(fmt(r.weekLimit, r.currency, true))} comes across too${r.weekBills ? ", with bills taking a weekly share" : ""}.</p>` : ""}
@@ -2146,7 +2300,7 @@ function applyPockets(){
   if (!state.accounts.length && !state.tx.length && r.currency) { state.settings.currency = r.currency; Object.keys(fmtCache).forEach(x => delete fmtCache[x]); }
   r.accounts.forEach(a => {
     const have = acct(a.id);
-    if (have) { have.opening = 0; return; }
+    if (have) { have.opening = 0; if (have.cut == null && a.cut != null) Object.assign(have, { cut: a.cut, cutKind: a.cutKind, cutPer: a.cutPer, target: a.target }); return; }
     const x = Object.assign({}, a, { order: state.accounts.length }); delete x.preview;
     state.accounts.push(x);
   });
@@ -2166,6 +2320,7 @@ function applyPockets(){
   state.bills = state.bills.filter(b => !/^pk-/.test(b.id)).concat(r.bills);
   state.settings.pocketsAt = today();
   if (r.relay && !state.settings.relay) state.settings.relay = r.relay;
+  if (r.payLate && state.settings.payLate == null) state.settings.payLate = true;
   if (r.weekLimit && !num(state.settings.weekLimit)) Object.assign(state.settings, { weekLimit: r.weekLimit, weekStart: 1, weekBills: r.weekBills });
   ui.pk = null;
   save(); closeSheet(); ui.tab = "home"; ui.month = thisMonth(); render(); window.scrollTo(0, 0);
@@ -2182,6 +2337,7 @@ function sheetSettings(){
     <button class="row" data-act="rates"><span class="av">💱</span><span class="main"><span class="t" style="display:block">Exchange rates</span><span class="s" style="display:block">${s.ratesAt ? "Updated " + esc(shortDate(s.ratesAt)) : "Using built-in rates"}${s.autoRates ? " · daily" : ""}</span></span></button>
     <button class="row" data-act="cats"><span class="av">🏷️</span><span class="main"><span class="t" style="display:block">Categories & budgets</span><span class="s" style="display:block">Names, icons and monthly limits</span></span></button>
     <button class="row" data-act="weekly"><span class="av">🗓️</span><span class="main"><span class="t" style="display:block">Weekly limit</span><span class="s" style="display:block">${num(s.weekLimit) ? esc(fmt(s.weekLimit, null, true)) + " a week · starts " + (num(s.weekStart) === 0 ? "Sunday" : "Monday") : "Off"}</span></span></button>
+    <button class="row" data-act="pay-sheet"><span class="av">💼</span><span class="main"><span class="t" style="display:block">Salary</span><span class="s" style="display:block">${state.accounts.some(a => num(a.cut) > 0) ? "Taken for savings as it lands" : "Week by week, and what goes to savings"}${s.payLate ? " · comes a week late" : ""}</span></span></button>
     <button class="row" data-act="pockets"><span class="av">👛</span><span class="main"><span class="t" style="display:block">Bring in from Pockets</span><span class="s" style="display:block">${s.pocketsAt ? "Last brought in " + esc(shortDate(s.pocketsAt)) + " · tap to update" : "Your Pockets money, goals and history"}</span></span></button>
     <button class="row" data-act="shortcut"><span class="av">📲</span><span class="main"><span class="t" style="display:block">Card payments from a Shortcut</span><span class="s" style="display:block">Apple Pay taps land here</span></span></button>
     <div class="field"><span class="flab">Look</span><div class="seg">${[["auto","Match phone"],["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-act="theme:${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
@@ -2489,6 +2645,10 @@ document.addEventListener("click", e => {
     "acct-week": () => { captureAccount(); ui.f.noWeek = arg !== "1"; drawAccount(); },
     "card-color": () => { captureAccount(); ui.f.color = arg; drawAccount(); },
     "acct-icon": () => { captureAccount(); ui.f.icon = arg; drawAccount(); },
+    "acct-cutmode": () => { captureAccount(); ui.f.cutMode = arg; if (arg === "percent" && ui.f.cutKind !== "percent") ui.f.cut = ""; if (arg === "amount" && ui.f.cutKind === "percent") ui.f.cut = ""; ui.f.cutKind = arg; drawAccount(); },
+    "acct-cutper": () => { captureAccount(); ui.f.cutPer = arg; drawAccount(); },
+    "pay-sheet": sheetPay,
+    "pay-late": () => { state.settings.payLate = arg === "1"; save(); render(); sheetPay(); },
     "acct-save": saveAccount,
     "acct-open": () => sheetAccountView(arg),
     "acct-edit": () => sheetAccount(arg),

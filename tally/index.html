@@ -341,11 +341,25 @@ const CURRENCIES = Object.keys(BASE_RATES);
 const ACCT = {
   bank:{ label:"Bank account", plural:"Bank accounts", icon:"🏦" },
   cash:{ label:"Cash", plural:"Cash", icon:"💶" },
-  savings:{ label:"Savings", plural:"Savings", icon:"🐖" },
+  savings:{ label:"Savings", plural:"Savings", icon:"💰" },
   card:{ label:"Credit card", plural:"Cards", icon:"💳", debt:true },
   asset:{ label:"Property or thing", plural:"Property & things", icon:"🏠" },
   loan:{ label:"Loan", plural:"Loans", icon:"🧾", debt:true }
 };
+/* Savings and things get an icon from their name (Tuition 🎓, Traveling ✈️);
+   any account can have its own, picked in Edit. */
+const NAME_ICONS = [
+  [/tuition|school|college|uni\b|university|course|fees|study|exam/i, "🎓"], [/emergenc|rainy|safety|backup fund/i, "🛟"],
+  [/travel|trip|holiday|vacation|flight|ticket/i, "✈️"], [/mother|mom\b|mum\b|mama|ammi|amma|ami\b|maa\b|parents?\b|family|home send/i, "💝"],
+  [/sadq|sadk|sadaq|charity|zakat|donat/i, "🤲"], [/hajj|umrah/i, "🕋"], [/wedding|marriage|ring\b/i, "💍"], [/\bcar\b|vehicle|driving|licen[cs]e/i, "🚗"],
+  [/house|home|flat|apartment|rent|deposit|mortgage/i, "🏠"], [/gift|present|birthday|christmas|xmas|eid/i, "🎁"],
+  [/laptop|computer|\bpc\b|macbook|ipad/i, "💻"], [/phone|iphone|mobile/i, "📱"], [/health|medical|doctor|dentist|dental/i, "🩺"],
+  [/bike|cycle/i, "🚲"], [/game|ps5|playstation|xbox|console/i, "🎮"], [/cloth|shoes|fashion/i, "👕"], [/baby|kid|child/i, "🍼"],
+  [/pet\b|dog|cat\b/i, "🐾"], [/invest|stock|shares/i, "📈"], [/pension|retire/i, "🏖️"], [/tip/i, "🫙"], [/gold/i, "🪙"]
+];
+const ACCT_ICONS = ["💰","🎓","🛟","✈️","💝","🤲","🕋","🏠","🚗","🎁","💻","📱","💍","🩺","🎯","⭐","🏦","💶","🫙","📈","🪙"];
+const guessIcon = a => { if (!["savings","asset","cash"].includes(a.type)) return null; const m = NAME_ICONS.find(([re]) => re.test(a.name || "")); return m ? m[1] : null; };
+const acctIcon = a => (a && a.icon) || guessIcon(a || {}) || ACCT[(a && a.type) || "bank"].icon;
 const HOLD = { stock:{ label:"Stocks", icon:"📈" }, fund:{ label:"Funds", icon:"🧺" }, crypto:{ label:"Crypto", icon:"🪙" }, other:{ label:"Other", icon:"💠" } };
 const CARD_COLORS = ["midnight","ocean","forest","sunset","plum","gold","rose","steel"];
 const DEFAULT_CATS = [
@@ -1349,12 +1363,12 @@ const COLOR_HEX = { ocean:"#2563eb", forest:"#047857", sunset:"#f97316", plum:"#
 const acctColor = a => COLOR_HEX[a.color] || ACCT_TINT[a.type] || "#3e63dd";
 function acctCard(a, v){
   const sub = ACCT[a.type].label + (a.currency !== main() ? " · " + fmt(toMain(v, a.currency)) : "");
-  return `<button class="scard" style="--col:${esc(acctColor(a))}" data-act="acct-open:${esc(a.id)}"><span class="ic">${ACCT[a.type].icon}</span>
+  return `<button class="scard" style="--col:${esc(acctColor(a))}" data-act="acct-open:${esc(a.id)}"><span class="ic">${esc(acctIcon(a))}</span>
     <span class="main"><span class="nm">${esc(a.name)}</span><span class="sb">${esc(sub)}</span></span>
     <span class="rt"><span class="am">${esc(fmt(v, a.currency))}</span></span></button>`;
 }
 function acctRow(a, v){
-  return `<button class="row" data-act="acct-open:${esc(a.id)}"><span class="av" style="background:${tint(acctColor(a), .25)}">${ACCT[a.type].icon}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}${a.archived ? " · hidden" : ""}${a.currency !== main() ? " · " + esc(fmt(toMain(v, a.currency))) : ""}</span></span><span class="amt ${v < 0 ? "down" : ""}">${esc(fmt(v, a.currency))}</span></button>`;
+  return `<button class="row" data-act="acct-open:${esc(a.id)}"><span class="av" style="background:${tint(acctColor(a), .25)}">${esc(acctIcon(a))}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}${a.archived ? " · hidden" : ""}${a.currency !== main() ? " · " + esc(fmt(toMain(v, a.currency))) : ""}</span></span><span class="amt ${v < 0 ? "down" : ""}">${esc(fmt(v, a.currency))}</span></button>`;
 }
 function otherCurrencies(){
   const by = {};
@@ -1427,7 +1441,7 @@ function openSheet(title, body){
 function closeSheet(){ $("#veil").classList.remove("open"); $("#sheet").classList.remove("open"); ui.sheet = null; }
 const val = id => { const el = document.getElementById(id); return el ? el.value : ""; };
 function acctOptions(selected, filter){
-  return activeAccounts().filter(filter || (() => true)).map(a => `<option value="${esc(a.id)}" ${a.id === selected ? "selected" : ""}>${esc(ACCT[a.type].icon + " " + a.name)} (${esc(a.currency)})</option>`).join("");
+  return activeAccounts().filter(filter || (() => true)).map(a => `<option value="${esc(a.id)}" ${a.id === selected ? "selected" : ""}>${esc(acctIcon(a) + " " + a.name)} (${esc(a.currency)})</option>`).join("");
 }
 function confirmSheet(title, text, label, fn){
   ui.confirm = fn;
@@ -1546,7 +1560,7 @@ function sheetAccount(id, type){
 }
 function captureAccount(){
   const f = ui.f; if (!f) return;
-  ["name","currency","opening","limit","statementDay","dueDay","annualFee","points"].forEach(k => { const el = document.getElementById("a-" + k); if (el) f[k] = el.value; });
+  ["name","currency","opening","limit","statementDay","dueDay","annualFee","points","icon"].forEach(k => { const el = document.getElementById("a-" + k); if (el) f[k] = el.value; });
 }
 function drawAccount(){
   const f = ui.f, isNew = !f.id, debt = ACCT[f.type].debt;
@@ -1555,6 +1569,8 @@ function drawAccount(){
   openSheet(isNew ? "New " + ACCT[f.type].label.toLowerCase() : "Edit " + ACCT[f.type].label.toLowerCase(), `
     ${isNew ? `<div class="chips">${Object.keys(ACCT).map(k => `<button type="button" class="chip" data-act="acct-type:${k}" aria-pressed="${f.type === k}">${ACCT[k].icon} ${ACCT[k].label}</button>`).join("")}</div>` : ""}
     <div class="field"><label for="a-name">Name</label><input class="input" id="a-name" value="${esc(f.name)}" placeholder="${f.type === "card" ? "Visa Gold" : f.type === "cash" ? "Wallet" : f.type === "asset" ? "Car" : f.type === "loan" ? "Student loan" : "Current account"}" autocomplete="off"></div>
+    <div class="field"><label for="a-icon">Icon</label><div style="display:flex;gap:10px;align-items:center"><input class="input" id="a-icon" value="${esc(f.icon || "")}" placeholder="${esc(guessIcon(f) || ACCT[f.type].icon)}" autocomplete="off" style="width:64px;text-align:center;font-size:22px;padding:6px"><span class="small muted">Tap one, or type any emoji</span></div>
+      <div class="chips" style="margin-top:8px">${ACCT_ICONS.map(e => `<button type="button" class="chip" style="font-size:20px;padding:4px 9px" data-act="acct-icon:${e}" aria-pressed="${acctIcon(f) === e}">${e}</button>`).join("")}</div></div>
     <div class="two">
       <div class="field"><label for="a-currency">Currency</label><select class="input" id="a-currency">${CURRENCIES.map(c => `<option ${c === f.currency ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       ${isNew ? `<div class="field"><label for="a-opening">${balLabel}</label><input class="input num" id="a-opening" inputmode="decimal" value="${esc(f.opening)}" placeholder="0.00"></div>` : `<div class="field"><span class="flab">${balLabel}</span><div class="mid" style="padding:8px 2px">${esc(fmt(debt ? Math.abs(bal) : bal, f.currency))}</div></div>`}
@@ -1583,7 +1599,8 @@ function saveAccount(){
   const a = isNew ? { id: uid(), order: state.accounts.length } : acct(f.id);
   Object.assign(a, { type: f.type, name, currency: f.currency || main(),
     limit: parseAmount(f.limit), statementDay: day(f.statementDay), dueDay: day(f.dueDay),
-    annualFee: parseAmount(f.annualFee), points: Math.round(parseAmount(f.points)), color: f.color || "midnight" });
+    annualFee: parseAmount(f.annualFee), points: Math.round(parseAmount(f.points)), color: f.color || "midnight",
+    icon: Array.from(String(f.icon || "").trim()).slice(0, 8).join("") || null });
   if (f.noWeek != null) a.noWeek = !!f.noWeek;
   if (isNew) { const v = parseAmount(f.opening); a.opening = ACCT[f.type].debt ? -Math.abs(v) : v; state.accounts.push(a); }
   save(); closeSheet(); render(); toast(name + " saved");
@@ -2114,7 +2131,7 @@ function readPockets(text){
   ui.sheet = "pockets";
   openSheet("Bring in from Pockets", `
     <p class="muted small">This is what comes in. Pockets stays as it is.${again ? " What came from Pockets last time is replaced with this." : ""}${state.settings.demo ? " The example data goes." : ""}</p>
-    <div>${r.accounts.map(a => `<div class="row"><span class="av">${ACCT[a.type].icon}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
+    <div>${r.accounts.map(a => `<div class="row"><span class="av">${esc(acctIcon(a))}</span><span class="main"><span class="t" style="display:block">${esc(a.name)}</span><span class="s" style="display:block">${esc(ACCT[a.type].label)}</span></span><span class="amt ${a.preview < 0 ? "down" : ""}">${esc(fmt(a.preview, a.currency))}</span></div>`).join("")}
       <div class="row"><span class="main"><b>Together</b></span><span class="amt">${esc(fmt(total, r.currency))}</span></div></div>
     ${r.relay ? `<p class="note">Card payments your Shortcut sends to Pockets will come into Tally too.</p>` : ""}
     ${r.weekLimit ? `<p class="note">Your weekly limit of ${esc(fmt(r.weekLimit, r.currency, true))} comes across too${r.weekBills ? ", with bills taking a weekly share" : ""}.</p>` : ""}
@@ -2471,6 +2488,7 @@ document.addEventListener("click", e => {
     "acct-type": () => { captureAccount(); ui.f.type = arg; drawAccount(); },
     "acct-week": () => { captureAccount(); ui.f.noWeek = arg !== "1"; drawAccount(); },
     "card-color": () => { captureAccount(); ui.f.color = arg; drawAccount(); },
+    "acct-icon": () => { captureAccount(); ui.f.icon = arg; drawAccount(); },
     "acct-save": saveAccount,
     "acct-open": () => sheetAccountView(arg),
     "acct-edit": () => sheetAccount(arg),

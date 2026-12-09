@@ -77,18 +77,57 @@ Exchange rates update once a day from the European Central Bank when you're
 online. The ECB doesn't publish every currency (PKR, AED and SAR, for
 example), so type those rates in Settings → Exchange rates.
 
-### Card payments from a Shortcut
+### Payments coming in: Apple Pay taps and bank texts
 
-The same iPhone automation as Pockets works here. Each line looks like
-`Tally | 2026-12-06 13:02 | €5.65 | Tesco` (lines starting `Pockets |` work
-too). Settings → Card payments → **Paste card payments** adds the new ones,
-cleans up the shop name, files it by category and skips anything already in.
-A link also works: `…/tally/#pay=Tesco&amount=5.65`, or `#add=lunch 12.50`.
+A payment that comes in doesn't go straight into your spending. It waits at
+the top of the screen in a small black **island**, shaped like the iPhone's
+own, until you look at it:
 
-If Pockets already collects your card payments from a private ntfy.sh
-address, Settings → Card payments → **Collect automatically** reads the same
-address (it comes across with the Pockets backup). Tally checks it whenever
-you open the app, and anything Pockets already brought in isn't added twice.
+- The pill shows the shop and the amount (red for money out, green for money
+  in, blue for an auto-pay, amber for *Check amount*), or **N to review**.
+- Tap it and it opens: where it came from (Apple Pay or a text), a **Debit**,
+  **Credit**, **Auto-pay** or **Check** badge, the shop, the amount in dots,
+  the category (tap to change it), the day and time, the text itself, and one
+  line of sense about it — *3rd coffee this week · €92.10 left this week after
+  this*, *Looks like Vodafone, due Dec 11*, or for a salary *From this pay
+  €100.00 goes to Tuition*.
+- **Ignore**, or **Add expense** / **Add income** / **Mark Vodafone paid**.
+  Press and hold the island to change the amount, account or date. Tapping
+  anywhere else folds it back to the pill for later; with several waiting,
+  step through them or **Add all**.
+- Once added, the island says where it went and how much of the week (or the
+  category's budget) is used now, with **Undo**.
+
+Settings → Payments coming in → **Add it straight away** skips the asking:
+each payment goes in at once and the island shows where it went, with Undo.
+A text Tally can't read for sure still waits for you.
+
+**Apple Pay taps** use the same iPhone automation as Pockets. Each line looks
+like `Tally | 2026-12-06 13:02 | €5.65 | Tesco` (lines starting `Pockets |`
+work too). **Paste card payments** brings them in, or a private ntfy.sh
+address collects them each time you open Tally: paste the one Pockets uses
+(it also comes across with the Pockets backup), or **Make a new address**.
+Anything Pockets already brought in isn't added twice. A link also works:
+`…/tally/#pay=Tesco&amount=5.65`, or `#add=lunch 12.50`.
+
+**Bank texts** need a second automation: Shortcuts → Automation → +
+→ **Message** (Sender: your bank, or Message Contains a word every payment
+text has, like `debited`) → Run Immediately → **Text** `Tally | SMS | `
+*Shortcut Input* → **Get Contents of URL** to the same address, Method POST,
+Request Body File. Tally reads the amount, the shop, whether money went out
+or came in, and the date and time; balances and limits are left out,
+one-time codes and declined payments are skipped. When a text has more than
+one amount, or doesn't say which way the money went, the island asks. An
+Apple Pay tap and the bank's text about it are one payment, not two. To try
+it, paste any bank text into **Try a bank text**, or open
+`…/tally/#sms=<the text>&from=Bank`.
+
+What a web app can't do: it can't use the iPhone's real Dynamic Island (that
+needs an App Store app), and it can't read texts by itself — the Shortcut
+forwards them. Only texts (SMS and iMessage) can be caught; a bank app's own
+notifications can't. The relay keeps each message 12 hours and doesn't
+encrypt it, and a bank text can carry your balance or the end of your card
+number, so only forward payment texts.
 
 ### Your data
 

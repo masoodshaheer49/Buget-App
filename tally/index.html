@@ -305,6 +305,80 @@ textarea.input{min-height:110px;font-size:16px;font-family:ui-monospace,Menlo,mo
 .dots{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:14px;color:var(--ink2)}
 .dots span{display:inline-flex;align-items:center;gap:6px}
 .dots i{width:9px;height:9px;border-radius:50%}
+/* the island: a payment that just came in waits at the top of the screen,
+   black like the iPhone's own, until you add it or let it go */
+#island{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:30;color:#fff;max-width:calc(100vw - 16px)}
+#veil.open~#island,#veil.open~#iscrim{display:none !important}
+#iscrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:none;animation:fade .25s ease}
+body.island-open #iscrim{display:block}
+@keyframes fade{from{opacity:0}}
+body.has-island #app{padding-top:calc(env(safe-area-inset-top) + 58px)}
+.ipill{display:flex;align-items:center;gap:9px;height:42px;min-width:210px;max-width:calc(100vw - 32px);padding:0 15px 0 6px;border-radius:99px;background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.13),0 10px 28px rgba(0,0,0,.38);font-size:14px;font-weight:600}
+.ipill .iav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;flex:none;background:#2c2c2e}
+.ipill .it{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ipill .ia{flex:none;font-variant-numeric:tabular-nums}
+.ipill .icount{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#ff9f0a;color:#000;font-size:13px;font-weight:750;display:grid;place-items:center}
+.icard,.idone{width:min(400px,calc(100vw - 16px));background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.13),0 18px 50px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.icard{border-radius:36px;padding:16px 18px 12px;max-height:calc(100vh - env(safe-area-inset-top) - 24px);overflow:auto;overscroll-behavior:contain}
+.anim{animation:isl-in .5s cubic-bezier(.2,1.2,.35,1);transform-origin:50% 0}
+@keyframes isl-in{from{transform:scale(.5,.3);opacity:0}}
+.ihead{display:flex;align-items:center;gap:7px;font-size:14px;color:#a1a1a6;min-width:0}
+.ihead b{color:#fff;font-weight:650}
+.ihead .src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ilogo{width:22px;height:22px;border-radius:7px;background:#30d158;color:#00230b;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.ibadge{margin-left:auto;flex:none;padding:4px 11px;border-radius:99px;font-size:13px;font-weight:650}
+.ibadge.debit{background:rgba(255,105,97,.18);color:#ff6961}
+.ibadge.credit{background:rgba(48,209,88,.18);color:#30d158}
+.ibadge.auto{background:rgba(100,168,255,.2);color:#7cb6ff}
+.ibadge.check{background:rgba(255,179,64,.18);color:#ffb340}
+.imerch{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iamt{display:flex;align-items:center;gap:8px;margin-top:8px;color:#fff;font-size:30px;font-weight:700;max-width:100%;text-align:left}
+.iamt.credit{color:#30d158}.iamt.check{color:#ffb340}
+.dm{display:block;height:auto;max-width:100%;flex:0 1 auto;min-width:0;filter:drop-shadow(0 0 4px rgba(255,255,255,.35))}
+.iamt.credit .dm{filter:drop-shadow(0 0 4px rgba(48,209,88,.45))}
+.dm circle{fill:currentColor}.dm circle.o{opacity:.1}
+.dm-t{flex:none;font-size:22px;font-weight:700;letter-spacing:.02em}
+.irow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:#a1a1a6;min-width:0}
+.ichip{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:99px;background:#1c1c1e;color:#fff;font-weight:600;font-size:14px;max-width:62%;min-width:0;flex:none}
+.ichip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ichip svg{width:14px;height:14px;flex:none;opacity:.7}
+.iwhen{margin-left:auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ipick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ipick button{padding:7px 11px;border-radius:99px;background:#1c1c1e;color:#fff;font-size:13.5px}
+.ipick button[aria-pressed="true"]{background:#fff;color:#000;font-weight:650}
+.iq{font-size:13px;color:#a1a1a6;margin-top:12px}
+.iraw{margin-top:12px;background:#1c1c1e;border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.4;color:#d1d1d6;width:100%;text-align:left;display:block}
+.iraw span{display:block;font-size:12px;color:#8e8e93;margin-bottom:3px}
+.iraw p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.iraw.full p{display:block}
+.iins{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.35;color:#d1d1d6}
+.iins i{font-style:normal;color:#c79bff;flex:none}
+.ibtns{display:grid;grid-template-columns:1fr 1.7fr;gap:10px;margin-top:14px}
+.ibtns button{height:50px;border-radius:99px;font-weight:650;font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;overflow:hidden;padding:0 12px;min-width:0}
+.ibtns button span{overflow:hidden;text-overflow:ellipsis}
+.ibtns .ign{background:#2c2c2e;color:#fff}
+.ibtns .iadd{background:#fff;color:#000}
+.ibtns svg{width:18px;height:18px;flex:none}
+.ifoot{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:#8e8e93;min-height:30px}
+.ifoot button{color:#e5e5ea;font-weight:600;padding:5px 6px;border-radius:99px}
+.ifoot .later{margin-left:auto}
+.ifoot .inav{display:flex;align-items:center;gap:0}
+.ifoot .inav button{width:30px;height:30px;padding:0;display:grid;place-items:center}
+.ifoot .inav svg{width:16px;height:16px}
+.ifoot .inav button:disabled{opacity:.3}
+.ihint{text-align:center;font-size:12px;color:#636366;padding:2px 0 2px}
+.ifoot .ihint{text-align:left;padding:0 0 0 2px;font-size:12.5px}
+.idone{display:flex;align-items:center;gap:12px;border-radius:28px;padding:10px 10px 10px 11px}
+.idone .ichk{width:36px;height:36px;border-radius:50%;background:#30d158;color:#00230b;display:grid;place-items:center;flex:none}
+.idone .ichk svg{width:20px;height:20px}
+.idone .itx{flex:1;min-width:0}
+.idone b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idone .itx>span{display:block;font-size:13px;color:#a1a1a6;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibar{display:block;height:5px;border-radius:99px;background:#2c2c2e;margin-top:7px;overflow:hidden}
+.ibar i{display:block;height:100%;border-radius:99px;background:#30d158}
+.ibar i.warn{background:#ffb340}.ibar i.bad{background:#ff6961}
+.idone .iundo{padding:10px 15px;border-radius:99px;background:#2c2c2e;color:#fff;font-weight:650;flex:none}
+@media (prefers-reduced-motion:reduce){.anim{animation:none}}
 @media (max-width:360px){.big{font-size:32px}.strip .v{font-size:18px}.strip .k{font-size:13px}.strip .s{font-size:12px}header h1{font-size:28px}.hcap button{width:36px;height:36px}.gbtn{width:44px;height:44px}.ccard .cv{font-size:21px}.donut{width:112px;height:112px}}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
 </style>
@@ -325,6 +399,8 @@ textarea.input{min-height:110px;font-size:16px;font-family:ui-monospace,Menlo,mo
 <div id="veil" data-act="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast"><span></span><button hidden></button></div>
+<div id="iscrim"></div>
+<div id="island" hidden aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -474,10 +550,10 @@ let ui = { tab:"home", month:thisMonth(), day:null, f:null, sheet:null, q:"", ra
 function freshState(){
   return {
     schema: SCHEMA,
-    settings: { currency:"EUR", theme:"dark", look:2, rates:{}, ratesAt:null, autoRates:true, payAccount:null, demo:false, weekLimit:0, weekStart:1, weekBills:false },
+    settings: { currency:"EUR", theme:"dark", look:2, rates:{}, ratesAt:null, autoRates:true, payAccount:null, demo:false, weekLimit:0, weekStart:1, weekBills:false, review:"ask" },
     accounts: [],
     categories: DEFAULT_CATS.map(([id, name, emoji, kind], i) => ({ id, name, emoji, kind, budget:0, order:i })),
-    tx: [], bills: [], holdings: [], snapsInv: {}, tombs: {}
+    tx: [], bills: [], holdings: [], snapsInv: {}, tombs: {}, inbox: []
   };
 }
 function load(){
@@ -500,6 +576,7 @@ function migrate(d){
   s.holdings = (Array.isArray(d.holdings) ? d.holdings : []).filter(h => h && h.id).map(h => Object.assign({ type:"stock", qty:0, price:0, prevPrice:null, cost:0, currency:s.settings.currency }, h));
   s.snapsInv = d.snapsInv && typeof d.snapsInv === "object" ? d.snapsInv : {};
   s.tombs = d.tombs && typeof d.tombs === "object" ? d.tombs : {};
+  s.inbox = (Array.isArray(d.inbox) ? d.inbox : []).filter(x => x && x.id && num(x.amount) > 0 && x.kind);
   return s;
 }
 let saveTimer = null;
@@ -997,6 +1074,7 @@ function render(){
   const fn = { home:viewHome, spending:viewSpending, budgets:viewBudgets, bills:viewBills, wallet:viewWallet, portfolio:viewPortfolio }[ui.tab];
   view.innerHTML = fn(nw);
   $("#dock").hidden = fresh;
+  drawIsland();
 }
 function monthNav(){
   const atNow = ui.month >= thisMonth() && ui.tab !== "bills";
@@ -1636,7 +1714,7 @@ function saveTx(){
   if (!acct(f.accountId)) return toast("Choose an account");
   if (f.kind === "transfer" && (!acct(f.toAccountId) || f.toAccountId === f.accountId)) return toast("Choose where it goes");
   const t = {
-    id: f.id || uid(), kind: f.kind, amount, accountId: f.accountId, date: f.date || today(), note: String(f.note || "").trim(),
+    id: f.id || f.inboxId || uid(), kind: f.kind, amount, accountId: f.accountId, date: f.date || today(), note: String(f.note || "").trim(),
     categoryId: f.kind === "transfer" ? null : (f.categoryId || guessCategory(f.note, f.kind)),
     toAccountId: f.kind === "transfer" ? f.toAccountId : null,
     toAmount: f.kind === "transfer" && acct(f.toAccountId) && acct(f.toAccountId).currency !== acct(f.accountId).currency
@@ -1644,7 +1722,8 @@ function saveTx(){
     billId: f.billId || null, billDate: f.billDate || null, src: f.src || null
   };
   const i = state.tx.findIndex(x => x.id === t.id), old = i >= 0 ? state.tx[i] : null;
-  if (old && (old.catSet || old.categoryId !== t.categoryId)) t.catSet = true;
+  if (f.catSet || (old && (old.catSet || old.categoryId !== t.categoryId))) t.catSet = true;
+  if (f.inboxId) { state.inbox = state.inbox.filter(x => x.id !== f.inboxId); delete state.tombs[t.id]; }
   if (old && old.cutOf && t.kind === "transfer" && t.amount === old.amount && t.toAccountId === old.toAccountId) t.cutOf = old.cutOf;
   if (i >= 0) state.tx[i] = t; else state.tx.push(t);
   let cuts = [];
@@ -2339,7 +2418,7 @@ function sheetSettings(){
     <button class="row" data-act="weekly"><span class="av">🗓️</span><span class="main"><span class="t" style="display:block">Weekly limit</span><span class="s" style="display:block">${num(s.weekLimit) ? esc(fmt(s.weekLimit, null, true)) + " a week · starts " + (num(s.weekStart) === 0 ? "Sunday" : "Monday") : "Off"}</span></span></button>
     <button class="row" data-act="pay-sheet"><span class="av">💼</span><span class="main"><span class="t" style="display:block">Salary</span><span class="s" style="display:block">${state.accounts.some(a => num(a.cut) > 0) ? "Taken for savings as it lands" : "Week by week, and what goes to savings"}${s.payLate ? " · comes a week late" : ""}</span></span></button>
     <button class="row" data-act="pockets"><span class="av">👛</span><span class="main"><span class="t" style="display:block">Bring in from Pockets</span><span class="s" style="display:block">${s.pocketsAt ? "Last brought in " + esc(shortDate(s.pocketsAt)) + " · tap to update" : "Your Pockets money, goals and history"}</span></span></button>
-    <button class="row" data-act="shortcut"><span class="av">📲</span><span class="main"><span class="t" style="display:block">Card payments from a Shortcut</span><span class="s" style="display:block">Apple Pay taps land here</span></span></button>
+    <button class="row" data-act="shortcut"><span class="av">📲</span><span class="main"><span class="t" style="display:block">Payments coming in</span><span class="s" style="display:block">Apple Pay taps and bank texts · ${s.review === "auto" ? "added straight away" : "you check each one"}</span></span></button>
     <div class="field"><span class="flab">Look</span><div class="seg">${[["auto","Match phone"],["light","Light"],["dark","Dark"]].map(([k, l]) => `<button type="button" data-act="theme:${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
     <div class="sec"><h2>Your data</h2></div>
     <p class="note" style="margin-top:4px">Everything stays in this browser on this phone — no account, no bank login, no server. Back it up now and then.</p>
@@ -2392,27 +2471,40 @@ function fetchRates(force){
 /* ---------- card payments from a Shortcut ---------- */
 function sheetShortcut(){
   ui.sheet = "shortcut";
-  openSheet("Card payments", `
-    <p class="muted small">An iPhone Shortcut can note every Apple Pay tap and copy it. Tap Paste here and each payment is added — filed by the shop, skipped if it's already in.</p>
-    <div class="field"><label for="s-pay">Payments go to</label><select class="input" id="s-pay" data-change="payacct"><option value="">The first bank account</option>${acctOptions(state.settings.payAccount)}</select></div>
+  const s = state.settings, addr = s.relay ? RELAY_HOST + s.relay : "";
+  openSheet("Payments coming in", `
+    <p class="muted small">Apple Pay taps and bank texts come in through iPhone Shortcuts. Each one waits at the top of the screen, in a small black island, until you add it, change its category or ignore it.</p>
+    <div class="field"><span class="flab">When one comes in</span><div class="seg">${[["ask","Ask me first"],["auto","Add it straight away"]].map(([k, l]) => `<button type="button" data-act="review:${k}" aria-pressed="${(s.review || "ask") === k}">${l}</button>`).join("")}</div>
+      <div class="note">${s.review === "auto" ? "It goes in at once and the island shows where it went, with Undo. A text Tally can't read for sure still waits for you." : "Tap the island to see it: Ignore, or Add. Press and hold it to change the amount, account or date."}</div></div>
+    <div class="field"><label for="s-pay">Payments go to</label><select class="input" id="s-pay" data-change="payacct"><option value="">The first bank account</option>${acctOptions(s.payAccount)}</select></div>
     <div class="card" style="background:var(--card2);box-shadow:none">
       <div class="lab">Collect automatically</div>
-      ${state.settings.relay ? `<p class="small" style="margin-top:6px"><b class="up">On.</b> Each time you open Tally it collects new payments from your private address — the same one Pockets uses.</p>
-        <p class="note" style="word-break:break-all;font-family:ui-monospace,Menlo,monospace">${esc(RELAY_HOST + state.settings.relay)}</p>
-        <div class="btns"><button class="btn sm" data-act="relay-check">Check now</button><button class="btn sm ghost" data-act="relay-off">Stop</button></div>`
-      : `<p class="small muted" style="margin-top:6px">If Pockets already collects your card payments, Tally can collect from the same private address. In Pockets: Settings → Card payments → copy the address, then paste it here.</p>
-        <div class="quick" style="margin-top:8px"><input id="s-relay" placeholder="https://ntfy.sh/pockets-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" data-act="relay-on">Use it</button></div>`}
+      ${s.relay ? `<p class="small" style="margin-top:6px"><b class="up">On.</b> Each time you open Tally it collects what's waiting at your private address.</p>
+        <p class="note" style="word-break:break-all;font-family:ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all">${esc(addr)}</p>
+        <div class="btns"><button class="btn sm" data-act="relay-check">Check now</button><button class="btn sm ghost" data-act="relay-copy">Copy</button><button class="btn sm ghost" data-act="relay-off">Stop</button></div>`
+      : `<p class="small muted" style="margin-top:6px">Paste the address Pockets uses (Pockets: Settings → Card payments → Copy address), or make a new one for Tally.</p>
+        <div class="quick" style="margin-top:8px"><input id="s-relay" placeholder="https://ntfy.sh/pockets-…" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" data-act="relay-on">Use it</button></div>
+        <button class="btn sm ghost" style="margin-top:8px" data-act="relay-new">Make a new address</button>`}
     </div>
     <button class="btn" data-act="paste">Paste card payments</button>
-    <div class="sec"><h2>Setting up the Shortcut</h2></div>
+    <div class="sec"><h2>Apple Pay taps</h2></div>
     <ol class="note" style="padding-left:18px;line-height:1.6">
-      <li>Shortcuts → Automation → + → <b>Wallet</b> (“When I tap a card”) → Any card.</li>
+      <li>Shortcuts → Automation → + → <b>Wallet</b> (“When I tap a card”) → Any card → Run Immediately.</li>
       <li>Add <b>Text</b>: <code>Tally | </code>Current Date<code> | </code>Shortcut Input → Amount<code> | </code>Shortcut Input → Merchant.</li>
-      <li>Add <b>Append to Text File</b>: <code>tally-payments.txt</code>, Make New Line on.</li>
-      <li>Add <b>Get Text from Input</b> on the appended file, then <b>Copy to Clipboard</b>.</li>
+      <li>Add <b>Get Contents of URL</b>: your address above, Method <b>POST</b>, Request Body <b>File</b> → the Text.</li>
+      <li>Without an address: <b>Append to Text File</b> <code>tally-payments.txt</code>, then <b>Copy to Clipboard</b>, and tap Paste here.</li>
     </ol>
-    <p class="note">A list made for Pockets (lines starting “Pockets |”) works here too. A copy opened in Safari can also take one payment as a link: <code>#pay=Tesco&amp;amount=5.65</code></p>
-    <div class="field"><label for="s-paste">Or paste the lines here</label><textarea class="input" id="s-paste" placeholder="Tally | 2026-12-06 13:02 | €5.65 | Tesco"></textarea></div>
+    <p class="note">A list made for Pockets (lines starting “Pockets |”) works here too.</p>
+    <div class="sec"><h2>Bank texts</h2></div>
+    <ol class="note" style="padding-left:18px;line-height:1.6">
+      <li>Shortcuts → Automation → + → <b>Message</b>. Sender: your bank, or Message Contains a word every payment text has, like <code>debited</code> or <code>spent</code>. Run Immediately.</li>
+      <li>Add <b>Text</b>: <code>Tally | SMS | </code>Shortcut Input.</li>
+      <li>Add <b>Get Contents of URL</b>: your address above, Method <b>POST</b>, Request Body <b>File</b> → the Text.</li>
+    </ol>
+    <p class="note">Tally reads the amount, the shop and whether money went out or came in, and leaves out balances. One-time codes and declined payments are skipped. Only texts (SMS and iMessage) can be caught this way — a bank app's notifications can't. The relay keeps each message 12 hours and doesn't encrypt it, and a bank text can carry your balance or the end of your card number, so only forward payment texts.</p>
+    <div class="field"><label for="s-sms">Try a bank text</label><textarea class="input" id="s-sms" placeholder="You spent €42.80 at Blue Bottle Coffee with your card ending 1234. Available balance €1,204.10"></textarea></div>
+    <button class="btn ghost" data-act="sms-text">Read it</button>
+    <div class="field"><label for="s-paste">Or paste Shortcut lines here</label><textarea class="input" id="s-paste" placeholder="Tally | 2026-12-06 13:02 | €5.65 | Tesco"></textarea></div>
     <button class="btn ghost" data-act="paste-text">Add these</button>`);
 }
 const PAY_LINE = /^\s*(tally|pockets)\s*\|/i;
@@ -2423,7 +2515,7 @@ function readWhen(f){
   const mon = w => MONTHS.indexOf(String(w).slice(0, 3).toLowerCase()) + 1;
   if ((x = f.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) { y = +x[1]; m = +x[2]; d = +x[3]; }
   else if ((x = f.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))) { d = +x[1]; m = +x[2]; y = +x[3]; if (y < 100) y += 2000; if (m > 12 && d <= 12) { const s = d; d = m; m = s; } }
-  else if ((x = f.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,})\.?,?\s+(\d{4})/i)) && mon(x[2])) { d = +x[1]; m = mon(x[2]); y = +x[3]; }
+  else if ((x = f.match(/(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([a-z]{3,})\.?,?[\s\-]+(\d{4}|\d{2}(?!\d|:))/i)) && mon(x[2])) { d = +x[1]; m = mon(x[2]); y = +x[3]; if (y < 100) y += 2000; }
   else if ((x = f.match(/([a-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})/i)) && mon(x[1])) { m = mon(x[1]); d = +x[2]; y = +x[3]; }
   else return null;
   if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
@@ -2438,56 +2530,238 @@ function cleanMerchant(s){
   if (m && (m === m.toUpperCase() || m === m.toLowerCase())) m = m.toLowerCase().replace(/(^|[\s(\/-])(\S)/g, (a, b, c) => b + c.toUpperCase());
   return m.slice(0, 40) || "Card payment";
 }
-function importPayments(text){
+const RELAY_HOST = "https://ntfy.sh/";
+let relayBusy = false, relayAt = 0;
+/* ============================================================
+   Payments coming in: Apple Pay taps and bank texts
+   ============================================================ */
+/* Each payment that comes in is "detected" first. It waits at the top of the
+   screen in a small black island, like the iPhone's own, until you add it,
+   change its category or ignore it. With "Add straight away" it goes in at
+   once and the island shows where it went, with Undo.
+
+   A web app can't use the real Dynamic Island, and it can't read texts.
+   Bank texts reach Tally through a Shortcuts automation on Message, which
+   sends the text to the same private relay address as the Apple Pay
+   Shortcut: "Tally | SMS | <the text>". */
+const newRes = n => ({ lines: n, added: 0, total: 0, twins: 0, queued: 0 });
+function importPayments(text, at){
   const lines = String(text || "").split(/\r?\n/).filter(l => PAY_LINE.test(l));
-  const res = { lines: lines.length, added: 0, total: 0, twins: 0 };
   ensureAccount();
-  const have = new Set(state.tx.map(t => t.id)), claimed = new Set();
-  lines.forEach(line => {
-    const parts = line.split("|").slice(1).map(x => x.trim()).filter(Boolean);
-    let date = null, time = "", raw = "", amount = 0, merchant = "";
-    parts.forEach(f => {
-      const w = !date && readWhen(f);
-      if (w) { date = w.date; time = w.time; raw = f; return; }
-      if (!amount && /\d/.test(f) && !/[a-z]/i.test(f.replace(/\b(eur|gbp|usd)\b/gi, ""))) { amount = Math.abs(parseAmount(f)); return; }
-      if (!merchant && /\p{L}/u.test(f)) merchant = f;
-    });
-    if (!(amount > 0)) return;
-    const id = "card-" + hashText((date || "") + " " + (time || raw) + "|" + amount.toFixed(2) + "|" + merchant.toLowerCase());
-    if (!date || date > today()) date = today();
-    if (have.has(id) || state.tombs[id]) return;
-    have.add(id);
-    const twin = state.tx.find(t => t.kind === "expense" && !/^card-/.test(t.id) && !claimed.has(t.id) && Math.abs(t.amount - amount) < 0.005 && Math.abs(daysBetween(t.date, date)) <= 1);
-    if (twin) { claimed.add(twin.id); state.tombs[id] = Date.now(); res.twins++; return; }
-    const note = cleanMerchant(merchant);
-    state.tx.push({ id, kind:"expense", amount, accountId: defaultAccountId("expense"), date, note, categoryId: guessCategory(note, "expense"), toAccountId:null, toAmount:null, billId:null, billDate:null, src:"card" });
-    res.added++; res.total = r2(res.total + amount);
+  return takeIn(lines.map(l => readPayLine(l, at)), newRes(lines.length));
+}
+const SMS_PART = /^sms\b\s*(?:from\s+|[:\-–]\s*)?(.*)$/i;
+function readPayLine(line, at){
+  const all = line.split("|").slice(1).map(x => x.trim());
+  const sm = all.length > 1 && all[0].match(SMS_PART);
+  if (sm) return smsItem(all.slice(1).filter(Boolean).join(" | "), sm[1].trim(), at);
+  const parts = all.filter(Boolean);
+  let date = null, time = "", raw = "", amount = 0, merchant = "";
+  parts.forEach(f => {
+    const w = !date && readWhen(f);
+    if (w) { date = w.date; time = w.time; raw = f; return; }
+    if (!amount && /\d/.test(f) && !/[a-z]/i.test(f.replace(/\b(eur|gbp|usd)\b/gi, ""))) { amount = Math.abs(parseAmount(f)); return; }
+    if (!merchant && /\p{L}/u.test(f)) merchant = f;
   });
+  if (!(amount > 0)) return null;
+  /* The id needs the time, or two €3 lockers on one day are one payment;
+     it is the same id Pockets gives, so one app never doubles the other. */
+  const id = "card-" + hashText((date || "") + " " + (time || raw) + "|" + amount.toFixed(2) + "|" + merchant.toLowerCase());
+  if (!date || date > today()) date = today();
+  const note = cleanMerchant(merchant);
+  return { id, kind:"expense", amount, accountId: defaultAccountId("expense"), date, time, note, categoryId: guessCategory(note, "expense"), src:"card", conf:"high", sure:true };
+}
+
+/* ---------- reading a bank text ---------- */
+/* "Rs.1,250.00 spent on your Debit Card ending 1234 at FOODPANDA on 05-Dec-26.
+   Avl Bal Rs.10,000", "You made a $42.80 transaction with BLUE BOTTLE COFFEE
+   on Dec 5, 2026 at 9:41 AM", "€3,200.00 credited to your account from ACME
+   LTD". Balances and limits are left out; when more than one amount is left,
+   or it isn't clear whether money went out or came in, the island asks. */
+const CODES = CURRENCIES.join("|");
+const MONEY_RE = new RegExp("(€|£|\\$|₹|\\b[Rr][Ss]\\.?|\\b(?:" + CODES + ")\\b)\\s?(\\d[\\d,.]*\\d|\\d)|(\\d[\\d,.]*\\d|\\d)\\s?(€|£|\\$|\\b(?:" + CODES + ")\\b)", "g");
+const BAL_BEFORE = /(bal(ance)?|avl|avail(able)?|limit|saldo|remaining|outstanding|o\/s|due|statement)\b[\s.:]*(is|of|was|now|:)?[\s.:]*(\w+\s)?$/i;
+const BAL_AFTER = /^\s*(available|avl|is your (available )?balance|balance|bal\b|remaining|left)/i;
+const CREDIT_W = /\b(credited|received|deposit(ed)?|refund(ed)?|revers(al|ed)|cash ?back|incoming|salary|payroll|wages?|cr)\b/;
+const DEBIT_W = /\b(debited|debit|spent|purchase[ds]?|paid|payment|withdrawn|withdrawal|charged|sent|transferred|transfer|pos|dr|used|transaction|txn)\b/;
+const AUTO_W = /\b(direct debit|standing order|auto-?pay|auto debit|recurring|subscription|mandate|dd)\b/;
+function symCur(sym){
+  const s = String(sym).replace(/\.$/, "").toUpperCase();
+  const mine = new Set(state.accounts.map(a => a.currency).concat(main()));
+  if (s === "€") return "EUR";
+  if (s === "£") return "GBP";
+  if (s === "₹") return "INR";
+  if (s === "$") return ["USD","CAD","AUD","NZD","SGD"].find(c => c === main()) || ["USD","CAD","AUD","NZD","SGD"].find(c => mine.has(c)) || "USD";
+  if (s === "RS") return mine.has("PKR") ? "PKR" : mine.has("INR") ? "INR" : "PKR";
+  return CURRENCIES.includes(s) ? s : main();
+}
+function clockOf(d){ return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function parseBankText(text){
+  const s = String(text || "").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  const low = s.toLowerCase().replace(/\b(credit|debit)\s+card\b/g, "card");
+  if (/\b(otp|one[- ]time (pass(word|code)?|code|pin)|verification code|passcode|security code)\b/.test(low)) return null;
+  if (/\b(declined|failed|unsuccessful|not (been )?processed|insufficient|blocked)\b/.test(low)) return null;
+  const found = [];
+  let m; MONEY_RE.lastIndex = 0;
+  while ((m = MONEY_RE.exec(s))) {
+    const amount = Math.abs(parseAmount(m[2] || m[3]));
+    if (!(amount > 0)) continue;
+    const before = s.slice(Math.max(0, m.index - 28), m.index), after = s.slice(m.index + m[0].length, m.index + m[0].length + 24);
+    found.push({ amount, cur: symCur(m[1] || m[4]), bal: BAL_BEFORE.test(before) || BAL_AFTER.test(after), at: m.index, len: m[0].length });
+  }
+  let cands = found.filter(x => !x.bal);
+  if (!found.length) {
+    const loose = s.match(/\b(?:amount|amt|of|by|for)\s*:?\s*(\d[\d,]*(?:\.\d{1,2})?)\b/i);
+    if (loose && parseAmount(loose[1]) > 0) cands = [{ amount: parseAmount(loose[1]), cur: null, loose: true }];
+  }
+  if (!cands.length) return null;
+  const alts = [];
+  cands.forEach(c => { if (!alts.some(a => a.amount === c.amount && a.cur === c.cur)) alts.push({ amount: c.amount, cur: c.cur }); });
+  const ci = low.search(CREDIT_W), di = low.search(DEBIT_W);
+  const kind = ci >= 0 && (di < 0 || ci < di) ? "income" : "expense";
+  const sure = ci >= 0 || di >= 0;
+  const auto = kind === "expense" && AUTO_W.test(low);
+  /* who: "at X", "with X", "to X" for money out; "from X", "by X" for money in */
+  const STOP = "(?=\\s+(?:on|via|using|with|your|ref|reference|avl|available|bal|balance|dated|at|for|card|a\\/c|acct|account|is|was|has|have|from|collected|debited|credited|paid|charged|received|processed|successful(?:ly)?|completed|approved)\\b|\\s*[.,;:|(]|\\s+\\d|\\s*$)";
+  const who = kind === "income" ? ["from", "by"] : ["at", "with", "to", "@", "towards", "merchant", "payee"];
+  let merchant = "";
+  for (const w of who) {
+    const re = new RegExp("(?:^|\\s)" + (w === "@" ? "@" : w + "\\b") + ":?\\s*([A-Za-z][\\w&'*.\\- ]{1,40}?)" + STOP, "gi");
+    let x;
+    while ((x = re.exec(s))) {
+      const v = x[1].trim();
+      if (/^(your|you|a\/c|ac|acct|account|card|the|our|us|me|ending|no\b|number|mobile|beneficiary)\b/i.test(v) || v.length < 2) continue;
+      merchant = v.replace(/(\s+(salary|wages?|payroll|payment|transfer|deposit|purchase|transaction|txn))+$/i, "").trim() || v; break;
+    }
+    if (merchant) break;
+  }
+  /* when: the text's own date, or else when it was received */
+  const bare = s.replace(MONEY_RE, " ");
+  let when = readWhen(bare), date = null, time = "";
+  if (when) { date = when.date; time = when.time; }
+  else {
+    const FULL = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+    const mon = w => { w = String(w).toLowerCase().replace(/\.$/, ""); const k = MONTHS.indexOf(w.slice(0, 3)); return k >= 0 && (FULL[k].startsWith(w) || w === "sept") ? k + 1 : 0; };
+    const dm = (bare.match(/\b(\d{1,2})[\s\-]([A-Za-z]{3,9})\b/) || []).filter(Boolean), md = bare.match(/\b([A-Za-z]{3,9})\.?\s(\d{1,2})\b(?!:)/);
+    const okDm = dm.length && mon(dm[2]), okMd = !okDm && md && mon(md[1]);
+    const d = okDm ? +dm[1] : okMd ? +md[2] : 0, mo = okDm ? mon(dm[2]) : okMd ? mon(md[1]) : 0;
+    if (mo && d >= 1 && d <= 31) { let y = new Date().getFullYear(); let iso = y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"); if (iso > today()) iso = (y - 1) + iso.slice(4); date = iso; }
+    const t = bare.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([ap])\.?\s*m\.?)?/i);
+    if (t) { let h = +t[1]; if (t[3]) h = h % 12 + (/p/i.test(t[3]) ? 12 : 0); time = String(h).padStart(2, "0") + ":" + t[2]; }
+  }
+  const pick = alts[0];
+  return { amount: pick.amount, cur: pick.cur, kind, auto, merchant, date, time, alts: alts.length > 1 ? alts : null,
+    conf: alts.length === 1 && sure && !cands[0].loose ? "high" : "low", sure };
+}
+/* An account named in the text, else the usual one, in the text's currency
+   where you have one; otherwise the amount is converted. */
+function acctForText(text, cur, kind){
+  const t = String(text || "").toLowerCase();
+  const list = activeAccounts().filter(a => !["savings","asset","loan","cash"].includes(a.type));
+  const named = list.slice().sort((a, z) => z.name.length - a.name.length).find(a => a.name.trim().length > 2 && t.includes(a.name.toLowerCase().trim()));
+  if (named) return named.id;
+  const def = acct(defaultAccountId(kind));
+  if (!cur || (def && def.currency === cur)) return def ? def.id : null;
+  const same = list.find(a => a.currency === cur);
+  return same ? same.id : def ? def.id : null;
+}
+function smsItem(text, sender, at){
+  const raw = String(text || "").replace(/\s+/g, " ").trim();
+  const p = parseBankText(raw);
+  if (!p) return null;
+  ensureAccount();
+  const accountId = acctForText(raw + " " + (sender || ""), p.cur, p.kind);
+  const ac = curOf(accountId);
+  const got = at ? new Date(at * 1000) : new Date();
+  let date = p.date || isoOf(got);
+  if (date > today()) date = today();
+  const time = p.time || (p.date ? "" : clockOf(got));
+  const note = p.merchant ? cleanMerchant(p.merchant) : p.kind === "income" ? "Money in" : "Payment";
+  const it = { id: "sms-" + hashText(raw.toLowerCase()), kind: p.kind, amount: conv(p.amount, p.cur || ac, ac), accountId, date, time, note,
+    categoryId: p.kind === "income" && /\b(salary|payroll|wages?)\b/i.test(raw) && cat("c-salary") ? "c-salary" : guessCategory(p.merchant || "", p.kind),
+    src:"sms", raw, sender: sender || "", conf: p.conf, auto: p.auto, sure: p.sure };
+  if (p.cur && p.cur !== ac) it.orig = { amount: p.amount, cur: p.cur };
+  if (p.alts) it.alts = p.alts.map(a => ({ amount: conv(a.amount, a.cur || ac, ac), was: a.cur && a.cur !== ac ? fmt(a.amount, a.cur) : "" }));
+  return it;
+}
+
+/* ---------- taking them in ---------- */
+const srcOf = x => /^card-/.test(x.id) ? "card" : /^sms-/.test(x.id) ? "sms" : "typed";
+function sameAs(a, b){
+  return a.kind === b.kind && Math.abs(num(a.amount) - num(b.amount)) < 0.005 && Math.abs(daysBetween(a.date, b.date)) <= 1 && srcOf(a) !== srcOf(b);
+}
+/* A bill due within four days for exactly this amount. A shop's name rules
+   it out, unless the bill has that name. */
+function billNear(it){
+  const words = (it.note + " " + (it.raw || "")).toLowerCase();
+  const shop = CAT_WORDS.some(([id, re]) => ["c-groceries","c-eating","c-coffee","c-shopping","c-transport"].includes(id) && re.test(words));
+  let best = null;
+  state.bills.filter(b => !isIncome(b) && b.active !== false).forEach(b => {
+    if (Math.abs(conv(b.amount, curOf(b.accountId), curOf(it.accountId)) - it.amount) > 0.005) return;
+    const named = (b.name || "").trim().length > 2 && words.includes(b.name.toLowerCase().trim());
+    if (shop && !named) return;
+    billDates(b, addDays(it.date, -6), addDays(it.date, 6)).forEach(o => {
+      const gap = Math.abs(daysBetween(o.iso, it.date));
+      if (gap <= 4 && !billPaidTx(b, o.iso) && (!best || gap < best.gap)) best = { bill:b, iso:o.iso, gap };
+    });
+  });
+  return best;
+}
+function takeIn(items, res){
+  const have = new Set(state.tx.map(t => t.id).concat(state.inbox.map(x => x.id))), claimed = new Set(), added = [];
+  const straight = state.settings.review === "auto";
+  items.forEach(it => {
+    if (!it || have.has(it.id) || state.tombs[it.id]) return;
+    have.add(it.id);
+    /* the same payment twice: typed in already, or an Apple Pay tap and its bank text */
+    const twin = state.tx.find(t => !claimed.has(t.id) && t.kind !== "transfer" && sameAs(t, it)) || state.inbox.find(x => !claimed.has(x.id) && sameAs(x, it));
+    if (twin) { claimed.add(twin.id); state.tombs[it.id] = Date.now(); res.twins++; return; }
+    if (it.kind === "expense") { const due = billNear(it); if (due) { it.billId = due.bill.id; it.billDate = due.iso; if (due.bill.categoryId) it.categoryId = due.bill.categoryId; } }
+    if (straight && it.conf !== "low") { added.push(commitItem(it)); res.added++; if (it.kind === "expense") res.total = r2(res.total + toMain(it.amount, curOf(it.accountId))); }
+    else { state.inbox.push(it); res.queued++; }
+  });
+  if (added.length) showDone(added);
   save();
   return res;
 }
+function commitItem(it){
+  const b = it.billId ? state.bills.find(x => x.id === it.billId) : null;
+  const t = { id: it.id, kind: it.kind, amount: r2(num(it.amount)), accountId: acct(it.accountId) ? it.accountId : defaultAccountId(it.kind), date: it.date,
+    note: it.note, categoryId: it.categoryId || guessCategory(it.note, it.kind), toAccountId:null, toAmount:null,
+    billId: b ? b.id : null, billDate: b ? it.billDate : null, src: it.src || "card" };
+  if (it.catSet) t.catSet = true;
+  state.inbox = state.inbox.filter(x => x.id !== it.id);
+  state.tx = state.tx.filter(x => x.id !== t.id);
+  delete state.tombs[t.id];
+  state.tx.push(t);
+  const cuts = isPay(t) ? applyPayCuts(t) : [];
+  return { t, cuts, item: it };
+}
 function sayImport(r){
   if (!r.lines) return "Nothing from the Shortcut on the clipboard";
-  if (!r.added) return "Nothing new" + (r.twins ? " · " + r.twins + " already in" : "");
-  return "Added " + r.added + " payment" + (r.added === 1 ? "" : "s") + " · −" + fmt(r.total) + (r.twins ? " · " + r.twins + " already in" : "");
+  const bits = [];
+  if (r.added) bits.push("Added " + r.added + " payment" + (r.added === 1 ? "" : "s") + (r.total ? " · −" + fmt(r.total) : ""));
+  if (r.queued) bits.push(r.queued + " to look at, at the top");
+  if (!bits.length) return "Nothing new" + (r.twins ? " · " + r.twins + " already in" : "");
+  return bits.join(" · ") + (r.twins ? " · " + r.twins + " already in" : "");
 }
 function doPaste(){
   const fail = () => toast("Couldn't read the clipboard — paste into the box below");
   if (!navigator.clipboard || !navigator.clipboard.readText) return fail();
-  navigator.clipboard.readText().then(text => { const r = importPayments(text); render(); toast(sayImport(r)); if (r.added) closeSheet(); }).catch(fail);
+  navigator.clipboard.readText().then(text => { const r = importPayments(text); if (r.added || r.queued) closeSheet(); render(); toast(sayImport(r)); }).catch(fail);
 }
-
-/* ---------- collecting card payments automatically ----------
-   The Shortcut sends each payment to a private ntfy.sh address. Tally only
-   reads it — the same address Pockets reads — and adds lines it hasn't
-   seen. The service keeps messages for about half a day, so payments made
-   while Tally is closed still arrive when it's opened. */
-const RELAY_HOST = "https://ntfy.sh/";
-let relayBusy = false, relayAt = 0;
 function relayTopic(text){
   const t = String(text || "").trim().replace(/^https?:\/\/ntfy\.sh\//i, "").replace(/[/?#].*$/, "");
   return /^[A-Za-z0-9_-]{8,64}$/.test(t) ? t : null;
 }
+function newTopic(){
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return "tally-" + Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+}
+/* Each message on the relay on its own: a bank text can run over several
+   lines, and it carries the time it was sent for a text without a date. */
 function pollRelay(force){
   if (!state || !state.settings.relay || relayBusy) return;
   if (!force && Date.now() - relayAt < 15000) return;
@@ -2495,16 +2769,258 @@ function pollRelay(force){
   fetch(RELAY_HOST + state.settings.relay + "/json?poll=1&since=all", { cache:"no-store" })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(body => {
-      const text = body.split("\n").map(l => { try { const m = JSON.parse(l); return m && m.event === "message" ? String(m.message || "") : ""; } catch (e) { return ""; } }).filter(Boolean).join("\n");
-      const res = importPayments(text);
-      if (res.added) { render(); toast(sayImport(res)); }
-      else if (force) toast(res.lines ? sayImport(res) : "Nothing new waiting");
+      const items = []; let lines = 0;
+      ensureAccount();
+      body.split("\n").forEach(l => {
+        let m = null; try { m = JSON.parse(l); } catch (e) { return; }
+        if (!m || m.event !== "message") return;
+        const msg = String(m.message || "");
+        const list = /^\s*(tally|pockets)\s*\|\s*sms\b/i.test(msg) ? [msg.replace(/\s*\r?\n\s*/g, " ")] : msg.split(/\r?\n/);
+        list.filter(x => PAY_LINE.test(x)).forEach(x => { lines++; items.push(readPayLine(x, m.time)); });
+      });
+      const res = takeIn(items, newRes(lines));
+      if (res.added || res.queued) render();
+      if (force) toast(res.added || res.queued || res.twins ? sayImport(res) : "Nothing new waiting");
     })
     .catch(() => { if (force) toast("Couldn't check — no signal?"); })
     .then(() => { relayBusy = false; });
 }
 
-/* ---------- backup ---------- */
+/* ---------- the island ---------- */
+const isl = () => ui.isl || (ui.isl = { open:false, idx:0, pick:false, raw:false, done:null, timer:null });
+/* 5×7 dots for each figure, like an old departure board */
+const DM = {
+  "0":["01110","10001","10001","10001","10001","10001","01110"], "1":["00100","01100","00100","00100","00100","00100","01110"],
+  "2":["01110","10001","00001","00010","00100","01000","11111"], "3":["11110","00001","00001","01110","00001","00001","11110"],
+  "4":["00010","00110","01010","10010","11111","00010","00010"], "5":["11111","10000","11110","00001","00001","10001","01110"],
+  "6":["00110","01000","10000","11110","10001","10001","01110"], "7":["11111","00001","00010","00100","01000","01000","01000"],
+  "8":["01110","10001","10001","01110","10001","10001","01110"], "9":["01110","10001","10001","01111","00001","00010","01100"],
+  ".":["00","00","00","00","00","11","11"], ",":["00","00","00","00","01","01","10"], "'":["01","01","10","00","00","00","00"], " ":["00","00","00","00","00","00","00"],
+  "−":["0000","0000","0000","1111","0000","0000","0000"], "-":["0000","0000","0000","1111","0000","0000","0000"],
+  "+":["00000","00100","00100","11111","00100","00100","00000"], "€":["00111","01000","11110","01000","11110","01000","00111"],
+  "£":["00110","01001","01000","11110","01000","01000","11111"], "$":["00100","01111","10100","01110","00101","11110","00100"],
+  "₹":["11111","00010","11111","00010","11100","00110","00011"]
+};
+function dotSVG(str){
+  const ch = Array.from(str);
+  let x = 0, dots = "";
+  ch.forEach((c, i) => {
+    const g = DM[c], w = g[0].length;
+    g.forEach((row, y) => { for (let k = 0; k < w; k++) dots += `<circle cx="${x + k + .5}" cy="${y + .5}" r=".42"${row[k] === "1" ? "" : ' class="o"'}/>`; });
+    x += w;
+    if (i < ch.length - 1) { for (let y = 0; y < 7; y++) dots += `<circle cx="${x + .5}" cy="${y + .5}" r=".42" class="o"/>`; x += 1; }
+  });
+  return `<svg class="dm" viewBox="0 0 ${x} 7" width="${Math.round(x * 6.2)}" height="44" aria-hidden="true">${dots}</svg>`;
+}
+/* The figures in dots; letters such a format adds ("PKR") as plain text. */
+function dotMatrix(str){
+  const s = String(str).replace(/[  ]/g, " ");
+  const runs = [];
+  Array.from(s).forEach(c => { const dm = !!DM[c]; const last = runs[runs.length - 1]; if (last && last.dm === dm) last.s += c; else runs.push({ dm, s: c }); });
+  return runs.map(r => r.dm ? (r.s.trim() ? dotSVG(r.s.trim()) : "") : `<span class="dm-t">${esc(r.s.trim())}</span>`).join("");
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1:"st", 2:"nd", 3:"rd" })[n % 10] || "th");
+const merchKey = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const whenWords = (iso, time) => (iso === today() ? "Today" : iso === addDays(today(), -1) ? "Yesterday" : shortDate(iso))
+  + (time ? " · " + new Date(2000, 0, 1, +time.slice(0, 2), +time.slice(3, 5)).toLocaleTimeString(undefined, { hour:"numeric", minute:"2-digit" }) : "");
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+/* One line of sense about it: the third coffee this week, what's left of the
+   week after it, what the salary will send to savings. */
+function insightFor(it){
+  const cur = curOf(it.accountId), m = toMain(it.amount, cur);
+  if (it.conf === "low") return it.alts && !it.amtSet ? "More than one amount in this text — tap the right one" : !it.sure && !it.kindSet ? "Couldn't tell if this went out or came in — tap one" : "Couldn't read this one well — check the amount";
+  const b = it.billId && state.bills.find(x => x.id === it.billId);
+  if (b) return `Looks like ${b.name}, due ${dayMon(it.billDate)} — it'll be marked paid`;
+  if (it.kind === "income") {
+    if (it.categoryId === "c-salary") {
+      const cuts = payCutsFor({ id:"preview", kind:"income", categoryId:"c-salary", amount: it.amount, accountId: it.accountId, date: it.date });
+      return cuts.length ? "From this pay " + cuts.map(c => fmt(c.amount, cur) + " goes to " + c.acct.name).join(", ") : "Salary · into " + ((acct(it.accountId) || {}).name || "your account");
+    }
+    return "Money in · to " + ((acct(it.accountId) || {}).name || "your account");
+  }
+  const parts = [];
+  const key = merchKey(it.note), wf = weekStartOf(it.date), wt = addDays(wf, 6);
+  const wk = state.tx.filter(t => t.kind === "expense" && t.date >= wf && t.date <= wt);
+  const n = key ? wk.filter(t => merchKey(t.note) === key).length : 0;
+  const c = cat(it.categoryId), nc = c && c.id !== "c-other" ? wk.filter(t => t.categoryId === c.id).length : 0;
+  if (n >= 1) parts.push(`${ordinal(n + 1)} time at ${it.note} this week`);
+  else if (nc >= 1) parts.push(`${ordinal(nc + 1)} ${c.name.toLowerCase()} this week`);
+  else if (key && it.note !== "Payment" && !state.tx.some(t => merchKey(t.note) === key)) parts.push(`first time at ${it.note}`);
+  const w = weekInfo(0);
+  if (w && it.date >= w.from && it.date <= w.to && countsInWeek(acct(it.accountId))) {
+    const left = r2(w.left - m);
+    parts.push(left >= 0 ? `${fmt(left)} left this week after this` : `this takes the week ${fmt(-left)} over`);
+  } else if (c && num(c.budget) > 0 && mkey(it.date) === thisMonth()) parts.push(`${c.name} budget ${pct((byCategory(thisMonth())[c.id] || 0) + m, c.budget)}% used after this`);
+  if (it.orig) parts.push("paid as " + fmt(it.orig.amount, it.orig.cur));
+  return cap(parts.join(" · "));
+}
+/* After it's in: where it went, and how much of the week or budget is used */
+function usageOf(t){
+  if (t.kind === "income") { const cuts = cutsOf(t); return { text: cuts.length ? cuts.map(c => fmt(c.amount, curOf(t.accountId)) + " to " + ((acct(c.toAccountId) || {}).name || "savings")).join(", ") : "Into " + ((acct(t.accountId) || {}).name || "your account") }; }
+  const w = weekInfo(0), c = cat(t.categoryId);
+  if (w && !t.billId && t.date >= w.from && t.date <= w.to && countsInWeek(acct(t.accountId))) {
+    const p = pct(w.spent, w.lim);
+    return { text: w.left >= 0 ? `This week ${p}% used · ${fmt(w.left)} left` : `This week ${fmt(-w.left)} over`, p, cls: w.left < 0 ? "bad" : p >= 85 ? "warn" : "" };
+  }
+  if (c && num(c.budget) > 0 && mkey(t.date) === thisMonth()) {
+    const p = pct(byCategory(thisMonth())[c.id] || 0, c.budget);
+    return { text: `${c.name} budget ${p}% used`, p, cls: p > 100 ? "bad" : p >= 85 ? "warn" : "" };
+  }
+  return { text: (acct(t.accountId) || {}).name || "" };
+}
+const ISL_ICON = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
+  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
+};
+const itemEmoji = it => it.billId ? "🧾" : (cat(it.categoryId) || {}).emoji || (it.kind === "income" ? "💶" : "💳");
+const signed = it => (it.kind === "income" ? "+" : "−") + fmt(it.amount, curOf(it.accountId));
+function islBadge(it){
+  if (it.conf === "low") return `<span class="ibadge check">Check</span>`;
+  if (it.billId || it.auto) return `<span class="ibadge auto">Auto-pay</span>`;
+  return it.kind === "income" ? `<span class="ibadge credit">Credit</span>` : `<span class="ibadge debit">Debit</span>`;
+}
+function pillHTML(q){
+  const it = q[0];
+  if (q.length > 1) return `<button class="ipill" data-act="isl-open" aria-label="${q.length} payments to look at"><span class="iav">${esc(itemEmoji(it))}</span><span class="it">${q.length} to review</span><span class="icount">${q.length}</span></button>`;
+  const right = it.conf === "low" ? `<span class="ia" style="color:#ffb340">Check amount</span>`
+    : `<span class="ia" style="color:${it.kind === "income" ? "#30d158" : it.billId || it.auto ? "#7cb6ff" : "#ff6961"}">${esc(signed(it))}</span>`;
+  return `<button class="ipill" data-act="isl-open" aria-label="A payment to look at: ${esc(it.note)}"><span class="iav">${esc(itemEmoji(it))}</span><span class="it">${esc(it.note)}</span>${right}</button>`;
+}
+function islCardHTML(q, i){
+  const I = isl(), it = q[i], a = acct(it.accountId), c = cat(it.categoryId), b = it.billId && state.bills.find(x => x.id === it.billId);
+  const kindCls = it.conf === "low" ? "check" : it.kind === "income" ? "credit" : "";
+  const from = it.src === "sms" ? "from a text" : "from Apple Pay";
+  const cats = state.categories.filter(x => x.kind === (it.kind === "income" ? "income" : "expense")).sort((x, z) => num(x.order) - num(z.order));
+  const addWord = it.conf === "low" ? "Check & add" : b ? "Mark " + b.name + " paid" : it.kind === "income" ? "Add income" : "Add expense";
+  const ins = insightFor(it);
+  return `<div class="icard" data-hold="1">
+    <div class="ihead"><span class="ilogo">T</span><b>Tally</b><span class="src">· ${from}</span>${islBadge(it)}</div>
+    <div class="imerch">${esc(it.note)}</div>
+    <button class="iamt ${kindCls}" data-act="isl-edit" aria-label="${esc(signed(it))} — edit">${dotMatrix((it.kind === "income" ? "+" : "") + fmt(it.amount, curOf(it.accountId)))}</button>
+    ${it.alts ? `<div class="iq">Which is the amount?</div><div class="ipick">${it.alts.map((x, k) => `<button data-act="isl-amt:${k}" aria-pressed="${!!it.amtSet && it.amount === x.amount}">${esc(fmt(x.amount, curOf(it.accountId)))}${x.was ? " · " + esc(x.was) : ""}</button>`).join("")}</div>` : ""}
+    ${it.sure === false ? `<div class="iq">Money out or in?</div><div class="ipick">${[["expense","Money out"],["income","Money in"]].map(([k, l]) => `<button data-act="isl-kind:${k}" aria-pressed="${!!it.kindSet && it.kind === k}">${l}</button>`).join("")}</div>` : ""}
+    <div class="irow"><button class="ichip" data-act="isl-pick" aria-expanded="${!!I.pick}"><span>${esc(c ? c.emoji + " " + c.name : "Pick a category")}</span>${ISL_ICON.down}</button><span class="iwhen">${esc(whenWords(it.date, it.time) + (a ? " · " + a.name : ""))}</span></div>
+    ${I.pick ? `<div class="ipick">${b ? `<button data-act="isl-nobill">Not ${esc(b.name)}</button>` : ""}${cats.map(x => `<button data-act="isl-cat:${esc(x.id)}" aria-pressed="${x.id === it.categoryId}">${esc(x.emoji + " " + x.name)}</button>`).join("")}</div>` : ""}
+    ${it.raw ? `<button class="iraw${I.raw ? " full" : ""}" data-act="isl-raw"><span>Message${it.sender ? " from " + esc(it.sender) : ""}</span><p>${esc(it.raw)}</p></button>` : ""}
+    ${ins ? `<div class="iins"><i>✦</i><span>${esc(ins)}</span></div>` : ""}
+    <div class="ibtns"><button class="ign" data-act="isl-ignore">Ignore</button><button class="iadd" data-act="${it.conf === "low" ? "isl-edit" : "isl-add"}">${it.conf === "low" ? "" : ISL_ICON.check}<span>${esc(addWord)}</span></button></div>
+    <div class="ifoot">${q.length === 1 ? `<span class="ihint">Press and hold to edit</span>` : ""}${q.length > 1 ? `<span class="inav"><button data-act="isl-step:-1" aria-label="Previous" ${i === 0 ? "disabled" : ""}>${ISL_ICON.left}</button>${i + 1} of ${q.length}<button data-act="isl-step:1" aria-label="Next" ${i === q.length - 1 ? "disabled" : ""}>${ISL_ICON.right}</button></span>
+      ${q.some(x => x.conf !== "low") ? `<button data-act="isl-all">Add all${q.some(x => x.conf === "low") ? " sure ones" : ""}</button>` : ""}` : ""}<button class="later" data-act="isl-close">Later</button></div>
+    ${q.length > 1 ? `<div class="ihint">Press and hold to edit the amount, account or date</div>` : ""}
+  </div>`;
+}
+function doneHTML(list){
+  const one = list.length === 1 ? list[0].t : null;
+  let title, use;
+  if (one) {
+    const c = cat(one.categoryId), b = one.billId && state.bills.find(x => x.id === one.billId), money = fmt(one.amount, curOf(one.accountId));
+    title = b ? `${b.name} marked paid · ${money}` : one.kind === "income" ? `Added +${money}${c ? " · " + c.name : ""}` : `Added to ${c ? c.name : "Other"} · ${money}`;
+    use = usageOf(one);
+  } else {
+    const out = r2(list.reduce((s, r) => s + (r.t.kind === "expense" ? toMain(r.t.amount, curOf(r.t.accountId)) : 0), 0));
+    title = `Added ${list.length} payments${out ? " · −" + fmt(out) : ""}`;
+    const last = list.slice().reverse().find(r => r.t.kind === "expense");
+    use = last ? usageOf(last.t) : { text: "" };
+  }
+  return `<div class="idone" data-act="isl-done-x" role="status"><span class="ichk">${ISL_ICON.check}</span>
+    <span class="itx"><b>${esc(title)}</b>${use.text ? `<span>${esc(use.text)}</span>` : ""}${use.p != null ? `<i class="ibar"><i class="${use.cls || ""}" style="width:${clamp(use.p, 2, 100)}%"></i></i>` : ""}</span>
+    <button class="iundo" data-act="isl-undo">Undo</button></div>`;
+}
+function drawIsland(){
+  const el = $("#island");
+  if (!el || !state) return;
+  const I = isl(), q = state.inbox;
+  const show = !!(q.length || I.done);
+  document.body.classList.toggle("has-island", show);
+  document.body.classList.toggle("island-open", show && !!I.open && !I.done);
+  if (!show) { el.hidden = true; el.innerHTML = ""; el._mode = ""; I.open = false; return; }
+  el.hidden = false;
+  I.idx = clamp(I.idx, 0, Math.max(0, q.length - 1));
+  const mode = I.done ? "done" : I.open ? "card" : "pill";
+  const html = mode === "done" ? doneHTML(I.done) : mode === "card" ? islCardHTML(q, I.idx) : pillHTML(q);
+  if (el._mode === mode && el._html === html) return;
+  const fresh = el._mode !== mode;
+  el._mode = mode; el._html = html;
+  const keep = el.firstElementChild && mode === "card" && !fresh ? el.firstElementChild.scrollTop : 0;
+  el.innerHTML = html;
+  if (fresh && el.firstElementChild) el.firstElementChild.classList.add("anim");
+  if (keep && el.firstElementChild) el.firstElementChild.scrollTop = keep;
+}
+function showDone(list){
+  const I = isl();
+  I.done = list; I.pick = false; I.raw = false;
+  clearTimeout(I.timer);
+  I.timer = setTimeout(() => { I.done = null; I.timer = null; drawIsland(); }, state.inbox.length ? 3200 : 5000);
+}
+const islItem = () => state.inbox[isl().idx] || null;
+const islSure = it => { it.conf = (!it.alts || it.amtSet) && (it.sure || it.kindSet) ? "high" : "low"; };
+function islAmt(k){ const it = islItem(); if (!it || !it.alts || !it.alts[k]) return; it.amount = it.alts[k].amount; it.amtSet = true; islSure(it); save(); drawIsland(); }
+function islKind(kind){
+  const it = islItem(); if (!it) return;
+  it.kind = kind; it.kindSet = true;
+  if (!it.catSet) it.categoryId = kind === "income" && /\b(salary|payroll|wages?)\b/i.test(it.raw || "") && cat("c-salary") ? "c-salary" : guessCategory(it.note === "Payment" || it.note === "Money in" ? "" : it.note, kind);
+  if (it.note === "Payment" || it.note === "Money in") it.note = kind === "income" ? "Money in" : "Payment";
+  if (kind === "income") { delete it.billId; delete it.billDate; }
+  islSure(it); save(); drawIsland();
+}
+function islCat(id){ const it = islItem(); if (!it) return; it.categoryId = id; it.catSet = true; isl().pick = false; save(); drawIsland(); }
+function islAdd(){
+  const it = islItem(); if (!it) return;
+  const r = commitItem(it);
+  showDone([r]); save(); render();
+}
+function islAll(){
+  const list = state.inbox.filter(x => x.conf !== "low").map(commitItem);
+  if (!list.length) return;
+  isl().idx = 0;
+  showDone(list); save(); render();
+}
+function islUndo(){
+  const I = isl(), list = I.done || [];
+  clearTimeout(I.timer); I.timer = null; I.done = null;
+  list.slice().reverse().forEach(r => {
+    state.tx = state.tx.filter(x => x.id !== r.t.id && x.cutOf !== r.t.id);
+    delete state.tombs[r.item.id];
+    if (!state.inbox.some(x => x.id === r.item.id)) state.inbox.unshift(r.item);
+  });
+  I.idx = 0; I.open = true;
+  save(); render();
+}
+function islIgnore(){
+  const I = isl(), it = islItem(); if (!it) return;
+  const at = I.idx;
+  state.inbox = state.inbox.filter(x => x.id !== it.id);
+  state.tombs[it.id] = Date.now();
+  if (!state.inbox.length) I.open = false;
+  I.pick = false; I.raw = false;
+  save(); drawIsland();
+  toast("Ignored " + it.note, () => { delete state.tombs[it.id]; state.inbox.splice(Math.min(at, state.inbox.length), 0, it); I.idx = at; I.open = true; save(); drawIsland(); });
+}
+function islEdit(){
+  const it = islItem(); if (!it) return;
+  isl().pick = false;
+  sheetTx(null, { kind: it.kind, amount: String(it.amount), accountId: it.accountId, categoryId: it.categoryId, note: it.note, date: it.date,
+    billId: it.billId || null, billDate: it.billDate || null, src: it.src, inboxId: it.id, catSet: !!it.catSet });
+}
+/* Press and hold the island to open the full editor */
+(() => {
+  const el = $("#island");
+  let timer = null, held = false, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  el.addEventListener("pointerdown", e => {
+    held = false;
+    if (!e.target.closest(".icard")) return;
+    x0 = e.clientX; y0 = e.clientY; stop();
+    timer = setTimeout(() => { timer = null; held = true; if (navigator.vibrate) navigator.vibrate(10); islEdit(); }, 550);
+  });
+  el.addEventListener("pointermove", e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev => el.addEventListener(ev, stop));
+  el.addEventListener("click", e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  el.addEventListener("contextmenu", e => { if (e.target.closest(".icard")) e.preventDefault(); });
+})();
+
 function download(name, text, type){
   const blob = new Blob([text], { type });
   const file = typeof File === "function" ? new File([blob], name, { type }) : null;
@@ -2616,6 +3132,8 @@ $("#toast button").addEventListener("click", () => { const f = toastUndo; toastU
    Events
    ============================================================ */
 document.addEventListener("click", e => {
+  /* a tap anywhere else folds the island back to its pill: "later" */
+  if (ui.isl && ui.isl.open && !ui.isl.done && !e.target.closest("#island") && !e.target.closest("#sheet") && !e.target.closest("#toast")) { ui.isl.open = false; ui.isl.pick = false; drawIsland(); }
   const el = e.target.closest("[data-act]");
   if (!el) return;
   const [act, arg] = el.dataset.act.split(/:(.*)/s);
@@ -2706,10 +3224,29 @@ document.addEventListener("click", e => {
     autorates: () => { state.settings.autoRates = arg === "1"; save(); sheetRates(); if (arg === "1") fetchRates(true); },
     shortcut: sheetShortcut,
     paste: doPaste,
+    review: () => { state.settings.review = arg; save(); sheetShortcut(); },
+    "relay-new": () => { state.settings.relay = newTopic(); save(); sheetShortcut(); toast("Made — copy it into the Shortcuts"); },
+    "relay-copy": () => { const u = RELAY_HOST + state.settings.relay; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => toast("Copied")).catch(() => toast("Press and hold the address to copy it")); else toast("Press and hold the address to copy it"); },
+    "sms-text": () => { const it = smsItem(val("s-sms"), "", null); if (!it) return toast("No payment in that text — or it's a code or a decline"); const r = takeIn([it], newRes(1)); if (!r.queued && !r.added) return toast(sayImport(r)); closeSheet(); const I = isl(); I.idx = Math.max(0, state.inbox.findIndex(x => x.id === it.id)); I.open = !r.added; render(); },
+    "isl-open": () => { const I = isl(); I.open = true; I.pick = false; I.raw = false; I.idx = 0; drawIsland(); },
+    "isl-close": () => { const I = isl(); I.open = false; I.pick = false; drawIsland(); },
+    "isl-step": () => { const I = isl(); I.idx = clamp(I.idx + num(arg), 0, state.inbox.length - 1); I.pick = false; I.raw = false; drawIsland(); },
+    "isl-add": islAdd,
+    "isl-all": islAll,
+    "isl-ignore": islIgnore,
+    "isl-edit": islEdit,
+    "isl-undo": islUndo,
+    "isl-done-x": () => { const I = isl(); clearTimeout(I.timer); I.timer = null; I.done = null; drawIsland(); },
+    "isl-pick": () => { const I = isl(); I.pick = !I.pick; drawIsland(); },
+    "isl-raw": () => { const I = isl(); I.raw = !I.raw; drawIsland(); },
+    "isl-cat": () => islCat(arg),
+    "isl-nobill": () => { const it = islItem(); if (!it) return; delete it.billId; delete it.billDate; it.categoryId = guessCategory(it.note, it.kind); isl().pick = false; save(); drawIsland(); },
+    "isl-amt": () => islAmt(num(arg)),
+    "isl-kind": () => islKind(arg),
     "relay-on": () => { const t = relayTopic(val("s-relay")); if (!t) return toast("That doesn't look like the address from Pockets"); state.settings.relay = t; save(); sheetShortcut(); pollRelay(true); },
     "relay-off": () => { state.settings.relay = ""; save(); sheetShortcut(); toast("Stopped — Paste still works"); },
     "relay-check": () => pollRelay(true),
-    "paste-text": () => { const r = importPayments(val("s-paste")); render(); toast(sayImport(r)); if (r.added) closeSheet(); },
+    "paste-text": () => { const r = importPayments(val("s-paste")); if (r.added || r.queued) closeSheet(); render(); toast(sayImport(r)); },
     backup, csv,
     restore: sheetRestore,
     "restore-text": () => applyRestore(val("r-text")),
@@ -2772,7 +3309,8 @@ document.addEventListener("change", e => {
 if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); const on = () => { if (state.settings.theme === "auto") applyTheme(); }; mq.addEventListener ? mq.addEventListener("change", on) : mq.addListener(on); }
 
 /* Links: #add=lunch 12.50 records it; #pay=Tesco&amount=5.65&at=… is one
-   card payment, the same as a pasted line. Read once, then cleared. */
+   card payment, the same as a pasted line; #sms=<a bank text>&from=Bank is
+   one bank text. Read once, then cleared. */
 function runHash(){
   const raw = location.hash.slice(1);
   if (!raw) return;
@@ -2780,7 +3318,8 @@ function runHash(){
   raw.split("&").forEach(p => { const [k, v] = p.split("="); q[decodeURIComponent(k)] = v === undefined ? "" : decodeURIComponent(v.replace(/\+/g, " ")); });
   history.replaceState(null, "", location.pathname + location.search);
   if (q.add) quickAdd(q.add, false);
-  else if (q.pay !== undefined && q.amount) { const r = importPayments(["Tally", q.at || "", q.amount, q.pay].join(" | ")); render(); toast(sayImport(r)); }
+  else if (q.pay !== undefined && q.amount) { const r = importPayments(["Tally", q.at || "", q.amount, q.pay].join(" | ")); render(); if (!r.queued) toast(sayImport(r)); }
+  else if (q.sms) { const r = takeIn([smsItem(q.sms, q.from || "", null)], newRes(1)); render(); if (!r.queued && !r.added) toast(r.twins ? sayImport(r) : "No payment in that text"); }
 }
 window.addEventListener("hashchange", runHash);
 
